@@ -57,9 +57,9 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                         <div className="p-2 rounded-xl bg-secondary/40 hover:bg-secondary/30 dark:bg-foreground/90 dark:hover:bg-foreground text-secondary-foreground dark:text-background transition-colors">
                             <TrendingUp className="w-4 h-4" />
                         </div>
-                        <h3 className="text-sm font-semibold text-foreground tracking-tight">
+                        <h2 className="text-sm font-semibold text-foreground tracking-tight">
                             {t("cashFlowTitle")}
-                        </h3>
+                        </h2>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                         {t("cashFlowDescription")}

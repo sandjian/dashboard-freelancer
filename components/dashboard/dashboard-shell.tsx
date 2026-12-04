@@ -475,6 +475,7 @@ function DashboardShellInner({
               {/* Brand Emblem (Logo only on < lg, Logo + Text on lg+) */}
               <Link
                 href={`/dashboard${queryString}`}
+                aria-label="AVALON — Ir al inicio"
                 className="inline-flex min-w-0 items-center gap-2.5 rounded-[16px] text-left group outline-none"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm transition-transform duration-300 group-hover:scale-105">
@@ -497,12 +498,9 @@ function DashboardShellInner({
 
               {/* Right Date Pill + User Avatar */}
               <div className="flex items-center gap-2.5 justify-self-end">
-                <div
-                  suppressHydrationWarning
-                  className="hidden xl:inline-flex h-9 items-center gap-2 rounded-full glass-pane px-3.5 text-xs font-medium text-muted-foreground capitalize"
-                >
+                <div className="hidden xl:inline-flex h-9 items-center gap-2 rounded-full glass-pane px-3.5 text-xs font-medium text-muted-foreground capitalize">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                  <span>{currentDate}</span>
+                  <span suppressHydrationWarning>{currentDate}</span>
                 </div>
 
                 <DropdownMenu>

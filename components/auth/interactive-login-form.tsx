@@ -326,7 +326,7 @@ export default function InteractiveLoginForm() {
     const orangePos = calculatePosition(orangeRef);
 
     return (
-        <div className="min-h-screen grid lg:grid-cols-2">
+        <main className="min-h-screen grid lg:grid-cols-2">
             {/* Left Content Section */}
             <div className="relative hidden lg:flex flex-col justify-between bg-gradient-to-br from-primary/90 via-primary to-primary/80 p-12 text-primary-foreground overflow-hidden">
                 <div className="relative z-20">
@@ -615,7 +615,8 @@ export default function InteractiveLoginForm() {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                                 >
                                     {showPassword ? (
                                         <EyeOff className="size-5" />
@@ -755,6 +756,6 @@ export default function InteractiveLoginForm() {
                     </Dialog>
                 </div>
             </div>
-        </div>
+        </main>
     );
 }
