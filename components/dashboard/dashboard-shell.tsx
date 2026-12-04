@@ -79,17 +79,17 @@ const WALLPAPER_OPTS: {
   src: string | null;
   thumb: string | null;
 }[] = [
-  { id: "none", label: "Mesh Mono", src: null, thumb: null },
-  { id: "atardecer-dorado", label: "Atardecer Dorado", src: "/wallpapers/atardecer-dorado.webp", thumb: "/wallpapers/thumbs/atardecer-dorado.webp" },
-  { id: "bosque-bruma", label: "Bosque Bruma", src: "/wallpapers/bosque-bruma.webp", thumb: "/wallpapers/thumbs/bosque-bruma.webp" },
-  { id: "brillo-invernal", label: "Brillo Invernal", src: "/wallpapers/brillo-invernal.webp", thumb: "/wallpapers/thumbs/brillo-invernal.webp" },
-  { id: "costa-atardecer", label: "Costa Atardecer", src: "/wallpapers/costa-atardecer.webp", thumb: "/wallpapers/thumbs/costa-atardecer.webp" },
-  { id: "horizonte-palmeras", label: "Horizonte Palmeras", src: "/wallpapers/horizonte-palmeras.webp", thumb: "/wallpapers/thumbs/horizonte-palmeras.webp" },
-  { id: "lluvia-cristal", label: "Lluvia Cristal", src: "/wallpapers/lluvia-cristal.webp", thumb: "/wallpapers/thumbs/lluvia-cristal.webp" },
-  { id: "luz-bokeh", label: "Luz Bokeh", src: "/wallpapers/luz-bokeh.webp", thumb: "/wallpapers/thumbs/luz-bokeh.webp" },
-  { id: "selva-helechos", label: "Selva Helechos", src: "/wallpapers/selva-helechos.webp", thumb: "/wallpapers/thumbs/selva-helechos.webp" },
-  { id: "8", label: "Fondo 8", src: "/wallpapers/8.jpg", thumb: "/wallpapers/8.jpg" },
-];
+    { id: "none", label: "Mesh Mono", src: null, thumb: null },
+    { id: "atardecer-dorado", label: "Atardecer Dorado", src: "/wallpapers/atardecer-dorado.webp", thumb: "/wallpapers/thumbs/atardecer-dorado.webp" },
+    { id: "bosque-bruma", label: "Bosque Bruma", src: "/wallpapers/bosque-bruma.webp", thumb: "/wallpapers/thumbs/bosque-bruma.webp" },
+    { id: "brillo-invernal", label: "Brillo Invernal", src: "/wallpapers/brillo-invernal.webp", thumb: "/wallpapers/thumbs/brillo-invernal.webp" },
+    { id: "costa-atardecer", label: "Costa Atardecer", src: "/wallpapers/costa-atardecer.webp", thumb: "/wallpapers/thumbs/costa-atardecer.webp" },
+    { id: "horizonte-palmeras", label: "Horizonte Palmeras", src: "/wallpapers/horizonte-palmeras.webp", thumb: "/wallpapers/thumbs/horizonte-palmeras.webp" },
+    { id: "lluvia-cristal", label: "Lluvia Cristal", src: "/wallpapers/lluvia-cristal.webp", thumb: "/wallpapers/thumbs/lluvia-cristal.webp" },
+    { id: "luz-bokeh", label: "Luz Bokeh", src: "/wallpapers/luz-bokeh.webp", thumb: "/wallpapers/thumbs/luz-bokeh.webp" },
+    { id: "selva-helechos", label: "Selva Helechos", src: "/wallpapers/selva-helechos.webp", thumb: "/wallpapers/thumbs/selva-helechos.webp" },
+    { id: "8", label: "Fondo 8", src: "/wallpapers/8.jpg", thumb: "/wallpapers/8.jpg" },
+  ];
 
 interface RouteTab {
   id: string;
@@ -206,9 +206,8 @@ function CorbelPillNav({
               href={`${item.href}${queryString}`}
               data-tab={item.id}
               aria-current={isActive ? "page" : undefined}
-              className={`${cls} relative z-[1] transition-colors ${
-                isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-[var(--cb-well)]"
-              }`}
+              className={`${cls} relative z-[1] transition-colors ${isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-[var(--cb-well)]"
+                }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0 opacity-80" aria-hidden="true" />
               <span>{item.label}</span>
@@ -256,7 +255,6 @@ function DashboardShellInner({
   const [darkMode, setDarkMode] = useState(false);
   const [wallpaper, setWallpaper] = useState<WallpaperId>("none");
   const [wallpaperOpen, setWallpaperOpen] = useState(false);
-  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
   const year = searchParams.get("year");
   const month = searchParams.get("month");
@@ -288,19 +286,26 @@ function DashboardShellInner({
     return "dashboard";
   }, [rawPathname]);
 
-  // Sync theme, definitive mono atmosphere & wallpaper on mount
+  // Sync theme, definitive mono atmosphere & wallpaper on mount + listen for Settings changes
   useEffect(() => {
     const d = document.documentElement;
     setDarkMode(d.classList.contains("dark"));
     d.dataset.palette = "mono";
-    try {
-      const storedWp = localStorage.getItem("avalon_wallpaper") as WallpaperId | null;
-      if (storedWp && WALLPAPER_OPTS.some((w) => w.id === storedWp)) {
-        setWallpaper(storedWp);
+    const syncWp = () => {
+      try {
+        const storedWp = localStorage.getItem("avalon_wallpaper") as WallpaperId | null;
+        if (storedWp && WALLPAPER_OPTS.some((w) => w.id === storedWp)) {
+          setWallpaper(storedWp);
+        } else {
+          setWallpaper("none");
+        }
+      } catch {
+        // Ignore storage limits
       }
-    } catch {
-      // Ignore storage limits
-    }
+    };
+    syncWp();
+    window.addEventListener("avalon-wallpaper-change", syncWp);
+    return () => window.removeEventListener("avalon-wallpaper-change", syncWp);
   }, []);
 
   // Close wallpaper popover on Esc or outside click
@@ -326,6 +331,7 @@ function DashboardShellInner({
     setWallpaper(next);
     try {
       localStorage.setItem("avalon_wallpaper", next);
+      window.dispatchEvent(new Event("avalon-wallpaper-change"));
     } catch {
       // Ignore storage limits
     }
@@ -427,196 +433,32 @@ function DashboardShellInner({
           )}
         </AnimatePresence>
 
-        {/* Corbel Floating Pill Dock: Left vertical pill on lg+, bottom floating pill bar on mobile */}
-        <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center pointer-events-none lg:inset-x-auto lg:bottom-auto lg:left-4 lg:top-1/2 lg:-translate-y-1/2 print:hidden">
+        {/* Floating Pill Dock: Lists all pages cleanly on both desktop (left) and mobile (bottom) */}
+        <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center pointer-events-none lg:inset-x-auto lg:bottom-auto lg:left-4 lg:top-1/2 lg:-translate-y-1/2 print:hidden px-3 lg:px-0">
           <motion.nav
             data-avalon-dock=""
-            aria-label="Herramientas y accesos rápidos"
-            className="pointer-events-auto relative flex items-center gap-1 rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_42px_-16px_rgba(10,20,30,0.55)] backdrop-blur-2xl border border-white/10 lg:flex-col lg:p-2"
+            aria-label="Páginas del panel"
+            className="pointer-events-auto cb-noscroll relative flex max-w-full overflow-x-auto items-center gap-1 rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_42px_-16px_rgba(10,20,30,0.55)] backdrop-blur-2xl border border-white/10 lg:flex-col lg:p-2 lg:overflow-visible"
             initial={{ opacity: 0, scale: 0.92 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, ease: EXPO }}
           >
-            {/* Mobile primary quick icons (< lg) */}
-            <Link
-              href={`/dashboard${queryString}`}
-              aria-current={activeId === "dashboard" ? "page" : undefined}
-              aria-label={t("dashboard")}
-              className="cb-dock-btn lg:hidden"
-            >
-              <AvalonLogo className="w-[18px] h-[18px]" />
-            </Link>
-            <Link
-              href={`/dashboard/finances/invoices${queryString}`}
-              aria-current={activeId === "invoices" ? "page" : undefined}
-              aria-label={t("invoices")}
-              className="cb-dock-btn lg:hidden"
-            >
-              <FileText className="w-[18px] h-[18px]" />
-            </Link>
-            <Link
-              href={`/dashboard/finances/expenses${queryString}`}
-              aria-current={activeId === "expenses" ? "page" : undefined}
-              aria-label={t("expenses")}
-              className="cb-dock-btn lg:hidden"
-            >
-              <Receipt className="w-[18px] h-[18px]" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setWallpaperOpen(false);
-                setMoreSheetOpen((o) => !o);
-              }}
-              aria-label="Más páginas"
-              aria-expanded={moreSheetOpen}
-              className="cb-dock-btn lg:hidden"
-            >
-              <MoreHorizontal className="w-[18px] h-[18px]" />
-            </button>
-
-            <span className="mx-1 my-2 w-px bg-white/15 lg:hidden" aria-hidden="true" />
-
-            {/* Wallpaper Switcher Button */}
-            <button
-              type="button"
-              onClick={() => setWallpaperOpen((o) => !o)}
-              aria-label="Fondo de pantalla"
-              aria-expanded={wallpaperOpen}
-              className="cb-dock-btn"
-            >
-              <ImageIcon className="w-[18px] h-[18px]" />
-              <span className="cb-dock-tip">Fondo Glass</span>
-            </button>
-
-            {/* Locale Switcher Button */}
-            <button
-              type="button"
-              onClick={handleLocaleToggle}
-              aria-label={locale === "es" ? "Switch to English" : "Cambiar a Español"}
-              className="cb-dock-btn"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wider">
-                {locale.toUpperCase()}
-              </span>
-              <span className="cb-dock-tip">
-                {locale === "es" ? "Idioma: Español → EN" : "Language: English → ES"}
-              </span>
-            </button>
-
-            {/* Theme Toggle with Corbel Radial Wipe */}
-            <button
-              type="button"
-              onClick={(e) => handleThemeToggle(e.currentTarget)}
-              aria-label={darkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              className="cb-dock-btn"
-            >
-              <motion.span
-                key={darkMode ? "sun" : "moon"}
-                initial={{ opacity: 0, scale: 0.75, rotate: -20 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ duration: 0.35, ease: BACK }}
-                className="inline-flex"
-              >
-                {darkMode ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
-              </motion.span>
-              <span className="cb-dock-tip">{darkMode ? "Modo Claro" : "Modo Oscuro"}</span>
-            </button>
-
-            <span className="hidden lg:block lg:mx-2 lg:my-1 lg:h-px lg:w-6 bg-white/15" aria-hidden="true" />
-
-            {/* Settings Button (Desktop Dock) */}
-            <Link
-              href={`/dashboard/settings${queryString}`}
-              aria-current={activeId === "settings" ? "page" : undefined}
-              aria-label={locale === "es" ? "Configuración" : "Settings"}
-              className="cb-dock-btn hidden lg:grid"
-            >
-              <Settings className="w-[18px] h-[18px]" />
-              <span className="cb-dock-tip">
-                {locale === "es" ? "Configuración" : "Settings"}
-              </span>
-            </Link>
-
-            {/* Help Center Button (Desktop Dock) */}
-            <Link
-              href={`/dashboard/help${queryString}`}
-              aria-current={activeId === "help" ? "page" : undefined}
-              aria-label={locale === "es" ? "Centro de Ayuda" : "Help Center"}
-              className="cb-dock-btn hidden lg:grid"
-            >
-              <CircleHelp className="w-[18px] h-[18px]" />
-              <span className="cb-dock-tip">
-                {locale === "es" ? "Ayuda" : "Help Center"}
-              </span>
-            </Link>
-
-            {/* Sign Out Button (Desktop Dock) */}
-            <form action={logOut} className="hidden lg:block">
-              <button type="submit" aria-label={t("signOut")} className="cb-dock-btn hover:text-rose-300">
-                <LogOut className="w-[18px] h-[18px]" />
-                <span className="cb-dock-tip">{t("signOut")}</span>
-              </button>
-            </form>
-
-            {/* Wallpaper Picker Popover */}
-            <AnimatePresence>
-              {wallpaperOpen && (
-                <div className="absolute bottom-[calc(100%+12px)] left-1/2 -translate-x-1/2 w-[280px] lg:bottom-auto lg:left-[calc(100%+14px)] lg:top-0 lg:translate-x-0">
-                  <motion.div
-                    role="dialog"
-                    aria-label="Seleccionar fondo de pantalla"
-                    className="glass-float cb-scroll rounded-[22px] p-3 text-foreground max-h-[380px] overflow-y-auto"
-                    initial={{ opacity: 0, scale: 0.94, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: 4, transition: { duration: 0.15 } }}
-                    transition={{ duration: 0.3, ease: BACK }}
-                  >
-                    <p className="text-xs font-semibold text-muted-foreground px-1 pb-2">
-                      Fondo · Atmósfera Mono
-                    </p>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {WALLPAPER_OPTS.map((opt) => {
-                        const selected = wallpaper === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => handleWallpaperChange(opt.id)}
-                            className={`group relative flex flex-col overflow-hidden rounded-[13px] text-left transition-all cursor-pointer ${
-                              selected
-                                ? "ring-2 ring-foreground shadow-sm"
-                                : "ring-1 ring-border hover:ring-foreground/40"
-                            }`}
-                          >
-                            <div className="relative h-14 w-full overflow-hidden bg-muted">
-                              {opt.thumb ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={opt.thumb}
-                                  alt={opt.label}
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                              ) : (
-                                <div className="h-full w-full bg-gradient-to-br from-zinc-200 via-stone-100 to-zinc-300 dark:from-zinc-900 dark:via-zinc-800 dark:to-black" />
-                              )}
-                              {selected && (
-                                <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow">
-                                  <Check className="w-2.5 h-2.5" />
-                                </span>
-                              )}
-                            </div>
-                            <span className="truncate px-2 py-1.5 text-[11px] font-medium bg-[var(--cb-glass-2)]">
-                              {opt.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === activeId;
+              return (
+                <Link
+                  key={item.id}
+                  href={`${item.href}${queryString}`}
+                  aria-current={isActive ? "page" : undefined}
+                  aria-label={item.label}
+                  className="cb-dock-btn shrink-0"
+                >
+                  <Icon className="w-[18px] h-[18px]" />
+                  <span className="cb-dock-tip">{item.label}</span>
+                </Link>
+              );
+            })}
           </motion.nav>
         </div>
 
@@ -630,7 +472,7 @@ function DashboardShellInner({
             transition={{ duration: 0.55, ease: EXPO }}
           >
             <div className="mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 lg:grid-cols-[auto_1fr_auto] lg:gap-4">
-              {/* Brand Emblem */}
+              {/* Brand Emblem (Logo only on < lg, Logo + Text on lg+) */}
               <Link
                 href={`/dashboard${queryString}`}
                 className="inline-flex min-w-0 items-center gap-2.5 rounded-[16px] text-left group outline-none"
@@ -638,7 +480,7 @@ function DashboardShellInner({
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow-sm transition-transform duration-300 group-hover:scale-105">
                   <AvalonLogo className="h-5 w-5" />
                 </span>
-                <span className="grid min-w-0 leading-tight">
+                <span className="hidden xl:grid min-w-0 leading-tight">
                   <span className="truncate text-[17px] font-semibold tracking-tight text-foreground">
                     AVALON
                   </span>
@@ -717,6 +559,24 @@ function DashboardShellInner({
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
+                      onClick={handleLocaleToggle}
+                      className="rounded-xl cursor-pointer gap-2.5 py-2 text-xs font-medium"
+                    >
+                      <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>
+                        {locale === "es" ? "Idioma: Español → EN" : "Language: English → ES"}
+                      </span>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => setWallpaperOpen((o) => !o)}
+                      className="rounded-xl cursor-pointer gap-2.5 py-2 text-xs font-medium"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />
+                      <span>{locale === "es" ? "Fondo de pantalla" : "Wallpaper"}</span>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
                       onClick={(e) => handleThemeToggle(e.currentTarget)}
                       className="rounded-xl cursor-pointer gap-2.5 py-2 text-xs font-medium"
                     >
@@ -757,101 +617,76 @@ function DashboardShellInner({
           </main>
         </div>
 
-        {/* Mobile Floating More Sheet (< lg) */}
+        {/* Wallpaper Picker Modal/Popover triggered from User Menu */}
         <AnimatePresence>
-          {moreSheetOpen && (
+          {wallpaperOpen && (
             <>
               <motion.button
                 type="button"
-                aria-label="Cerrar menú"
-                onClick={() => setMoreSheetOpen(false)}
-                className="fixed inset-0 z-[44] cursor-default bg-black/30 backdrop-blur-[3px] lg:hidden"
+                aria-label="Cerrar selector de fondo"
+                onClick={() => setWallpaperOpen(false)}
+                className="fixed inset-0 z-40 bg-black/25 backdrop-blur-[2px]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
               />
               <motion.div
                 role="dialog"
-                aria-modal="true"
-                aria-label="Todas las secciones"
-                className="glass-float cb-scroll fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-[45] mx-auto max-h-[calc(100dvh-110px)] max-w-[380px] overflow-y-auto rounded-[24px] p-3 text-foreground lg:hidden"
-                initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.16 } }}
-                transition={{ duration: 0.32, ease: BACK }}
+                aria-label="Seleccionar fondo de pantalla"
+                className="fixed right-4 top-20 z-50 w-[290px] glass-float cb-scroll rounded-[22px] p-3.5 text-foreground max-h-[420px] overflow-y-auto"
+                initial={{ opacity: 0, scale: 0.94, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: 0.15 } }}
+                transition={{ duration: 0.25, ease: BACK }}
               >
-                <div className="flex items-center justify-between px-2 pb-2 pt-1 border-b border-[var(--cb-line)]">
-                  <span className="text-sm font-semibold">Navegación</span>
+                <div className="flex items-center justify-between px-1 pb-2.5">
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Fondo · Atmósfera Mono
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setMoreSheetOpen(false)}
-                    aria-label="Cerrar"
-                    className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-[var(--cb-well)] hover:text-foreground"
+                    onClick={() => setWallpaperOpen(false)}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
-
-                <ul className="mt-2 grid gap-1">
-                  {navItems.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = item.id === activeId;
+                <div className="grid grid-cols-2 gap-1.5">
+                  {WALLPAPER_OPTS.map((opt) => {
+                    const selected = wallpaper === opt.id;
                     return (
-                      <li key={item.id}>
-                        <Link
-                          href={`${item.href}${queryString}`}
-                          onClick={() => setMoreSheetOpen(false)}
-                          className={`flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-sm font-semibold transition-colors ${
-                            isActive
-                              ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"
-                              : "hover:bg-[var(--cb-well)] text-foreground"
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleWallpaperChange(opt.id)}
+                        className={`group relative flex flex-col overflow-hidden rounded-[13px] text-left transition-all cursor-pointer ${selected
+                          ? "ring-2 ring-foreground shadow-sm"
+                          : "ring-1 ring-border hover:ring-foreground/40"
                           }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                          <span>{item.label}</span>
-                        </Link>
-                      </li>
+                      >
+                        <div className="relative h-14 w-full overflow-hidden bg-muted">
+                          {opt.thumb ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={opt.thumb}
+                              alt={opt.label}
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="h-full w-full bg-gradient-to-br from-zinc-200 via-stone-100 to-zinc-300 dark:from-zinc-900 dark:via-zinc-800 dark:to-black" />
+                          )}
+                          {selected && (
+                            <span className="absolute right-1.5 top-1.5 grid h-4 w-4 place-items-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)] shadow">
+                              <Check className="w-2.5 h-2.5" />
+                            </span>
+                          )}
+                        </div>
+                        <span className="truncate px-2 py-1.5 text-[11px] font-medium bg-[var(--cb-glass-2)]">
+                          {opt.label}
+                        </span>
+                      </button>
                     );
                   })}
-                </ul>
-
-                <div className="mt-3 pt-3 border-t border-[var(--cb-line)] flex flex-wrap items-center justify-between gap-2 px-1">
-                  <Link
-                    href={`/dashboard/settings${queryString}`}
-                    onClick={() => setMoreSheetOpen(false)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-foreground"
-                  >
-                    <Settings className="w-3.5 h-3.5" />
-                    <span>{locale === "es" ? "Configuración" : "Settings"}</span>
-                  </Link>
-
-                  <Link
-                    href={`/dashboard/help${queryString}`}
-                    onClick={() => setMoreSheetOpen(false)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-foreground"
-                  >
-                    <CircleHelp className="w-3.5 h-3.5" />
-                    <span>{locale === "es" ? "Ayuda" : "Help"}</span>
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={handleLocaleToggle}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cb-well)] px-3 py-1.5 text-xs font-semibold text-foreground"
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                    <span>{locale === "es" ? "ES" : "EN"}</span>
-                  </button>
-
-                  <form action={logOut}>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-full bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>{t("signOut")}</span>
-                    </button>
-                  </form>
                 </div>
               </motion.div>
             </>
