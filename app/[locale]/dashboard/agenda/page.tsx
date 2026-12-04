@@ -9,13 +9,10 @@ export default async function AgendaPage() {
     const t = await getTranslations("Agenda");
 
     return (
-        <main className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 min-h-screen">
+        <div className="w-full space-y-6 sm:space-y-8 text-foreground">
             <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
                 <div>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">
-                        {t("badge")}
-                    </p>
-                    <h1 className="text-3xl font-bold text-foreground tracking-tight">
+                    <h1 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
                         {t("title")}
                     </h1>
                 </div>
@@ -24,6 +21,6 @@ export default async function AgendaPage() {
             <Suspense fallback={<CalendarViewSkeleton />}>
                 <AgendaEventsWrapper />
             </Suspense>
-        </main>
+        </div>
     );
 }

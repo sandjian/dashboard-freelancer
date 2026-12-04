@@ -236,7 +236,7 @@ export function TransfersTable({ transfers }: { transfers: BankTransferRecord[] 
                                     </TableCell>
 
                                     {/* Monto transferido */}
-                                    <TableCell className="text-right py-3.5 pr-4 sm:pr-6 font-mono tabular-nums font-semibold text-xs sm:text-sm text-secondary/40 dark:text-foreground/90 whitespace-nowrap">
+                                    <TableCell className="text-right py-3.5 pr-4 sm:pr-6 font-mono tabular-nums font-semibold text-xs sm:text-sm text-foreground whitespace-nowrap">
                                         {item.fromAccount.currency === 'USD'
                                             ? `US$ ${item.amount.toLocaleString(locale === 'es' ? 'es-AR' : 'en-US', { minimumFractionDigits: 2 })}`
                                             : formatCurrency(item.amount)}

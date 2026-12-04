@@ -56,7 +56,7 @@ export function DeleteClientDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>¿Eliminar cliente?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Estás a punto de eliminar a <span className="font-bold text-foreground">{clientName}</span>.
+                        Estás a punto de eliminar a <span className="font-semibold text-foreground">{clientName}</span>.
                         <br /><br />
                         Esta acción es irreversible, pero las facturas asociadas <strong>se conservarán</strong> y quedarán como &quot;Sin Cliente asignado&quot;.
                     </AlertDialogDescription>

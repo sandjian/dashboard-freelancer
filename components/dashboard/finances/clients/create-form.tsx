@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { FileUpload } from '@/components/ui/file-upload';
+import { compressImageToDataUrl } from '@/lib/image-compress';
 import { useTranslations } from 'next-intl';
 
 export function ClientForm({ onSuccess, initialData, action, submitButtonText }: {
@@ -40,14 +41,19 @@ export function ClientForm({ onSuccess, initialData, action, submitButtonText }:
     }
   }, [state, onSuccess, initialData, t, router]);
 
-  const handleImageChange = (files: File[]) => {
+  const handleImageChange = async (files: File[]) => {
     if (files.length > 0) {
-      const file = files[0];
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImageBase64(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImageToDataUrl(files[0], {
+          maxSize: 256,
+          quality: 0.82,
+        });
+        setImageBase64(compressed);
+      } catch (err) {
+        toast.error('Error', {
+          description: err instanceof Error ? err.message : 'No se pudo optimizar la imagen.',
+        });
+      }
     } else {
       setImageBase64(''); // Clear image if no file is selected
     }

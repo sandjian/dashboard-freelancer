@@ -52,7 +52,7 @@ export default function RegisterForm() {
                 </div>
 
                 <div className="relative z-20">
-                    <h2 className="text-4xl font-bold tracking-tight mb-4">Join the Future of Freelancing</h2>
+                    <h2 className="text-4xl font-semibold tracking-tight mb-4">Join the Future of Freelancing</h2>
                     <p className="text-lg text-primary-foreground/80 max-w-md">
                         Manage your finances, track expenses, and grow your business with our intelligent dashboard.
                     </p>
@@ -80,7 +80,7 @@ export default function RegisterForm() {
                     </div>
 
                     <div className="text-center mb-10">
-                        <h1 className="text-3xl font-bold tracking-tight mb-2">Create an account</h1>
+                        <h1 className="text-3xl font-semibold tracking-tight mb-2">Create an account</h1>
                         <p className="text-muted-foreground text-sm">Enter your email below to create your account</p>
                     </div>
 

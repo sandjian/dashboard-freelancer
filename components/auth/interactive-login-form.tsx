@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Eye, EyeOff, Mail, Sparkles, AlertCircle, Play, Info, KeyRound, Loader2 } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, Play, Info, KeyRound, Loader2 } from "lucide-react";
+import { AvalonLogo } from "@/components/brand/avalon-logo";
 import { cn } from "@/lib/utils";
 import { authenticate, loginWithGoogle, loginWithDemo } from '@/lib/actions/auth';
 import { useFormStatus } from 'react-dom';
@@ -329,11 +330,11 @@ export default function InteractiveLoginForm() {
             {/* Left Content Section */}
             <div className="relative hidden lg:flex flex-col justify-between bg-gradient-to-br from-primary/90 via-primary to-primary/80 p-12 text-primary-foreground overflow-hidden">
                 <div className="relative z-20">
-                    <div className="flex items-center gap-2 text-lg font-semibold">
-                        <div className="size-8 rounded-lg bg-primary-foreground/10 backdrop-blur-sm flex items-center justify-center">
-                            <Sparkles className="size-4" />
+                    <div className="flex items-center gap-2.5 text-lg font-semibold">
+                        <div className="size-9 rounded-xl bg-white/12 backdrop-blur-md flex items-center justify-center border border-white/15">
+                            <AvalonLogo className="size-5 text-white" />
                         </div>
-                        <span>AVALON</span>
+                        <span className="tracking-tight">AVALON</span>
                     </div>
                 </div>
 
@@ -529,16 +530,16 @@ export default function InteractiveLoginForm() {
             <div className="flex items-center justify-center p-8 bg-background">
                 <div className="w-full max-w-[420px]">
                     {/* Mobile Logo */}
-                    <div className="lg:hidden flex items-center justify-center gap-2 text-lg font-semibold mb-12">
-                        <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                            <Sparkles className="size-4 text-primary" />
+                    <div className="lg:hidden flex items-center justify-center gap-2.5 text-lg font-semibold mb-12">
+                        <div className="size-9 rounded-xl bg-[var(--cb-pill)] text-[var(--cb-on-pill)] flex items-center justify-center shadow-sm">
+                            <AvalonLogo className="size-5" />
                         </div>
-                        <span>AVALON</span>
+                        <span className="tracking-tight">AVALON</span>
                     </div>
 
                     {/* Header */}
                     <div className="text-center mb-10">
-                        <h1 className="text-3xl font-bold tracking-tight mb-2">Welcome back!</h1>
+                        <h1 className="text-3xl font-semibold tracking-tight mb-2">Welcome back!</h1>
                         <p className="text-muted-foreground text-sm">Please enter your details</p>
                     </div>
 

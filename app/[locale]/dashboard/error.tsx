@@ -21,7 +21,7 @@ export default function DashboardError({
         <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center text-destructive">
           <AlertTriangle className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-foreground">
+        <h2 className="text-lg font-semibold text-foreground">
           No pudimos sincronizar los datos financieros
         </h2>
         <p className="text-xs text-muted-foreground">

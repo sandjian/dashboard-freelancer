@@ -41,7 +41,7 @@ export default async function CreateExpensePage({
         <div className="flex justify-center items-center min-h-[80vh] p-4">
             <Card className="w-full max-w-2xl shadow-xl border-border bg-card">
                 <CardHeader className="border-b border-border bg-muted/20">
-                    <CardTitle className="text-xl font-bold text-foreground">{t('registerNewExpense')}</CardTitle>
+                    <CardTitle className="text-xl font-semibold text-foreground">{t('registerNewExpense')}</CardTitle>
                     <CardDescription className="text-muted-foreground">
                         {t('registerNewExpenseDescription')}
                     </CardDescription>

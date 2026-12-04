@@ -14,7 +14,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DatePicker } from '@/components/ui/date-picker';
 import { saveCardStatement } from '@/lib/actions';
-import { Plus, CreditCard, Calendar as CalendarIcon, DollarSign, Loader2 } from 'lucide-react';
+import { formatCurrency } from '@/lib/utils';
+import { Plus, CreditCard, Info, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface StatementUploadModalProps {
@@ -49,8 +50,14 @@ export function StatementUploadModal({
         formData.set('due_date', dueDate.toISOString().split('T')[0]);
 
         try {
-            await saveCardStatement(formData);
-            toast.success('Resumen guardado exitosamente');
+            const result = await saveCardStatement(formData);
+            if (result && result.rolledOverAmount > 0) {
+                toast.success(
+                    `Resumen guardado. Se cerró el saldo previo de ${formatCurrency(result.rolledOverAmount)} absorbido en este período.`
+                );
+            } else {
+                toast.success('Resumen guardado exitosamente');
+            }
             setOpen(false);
         } catch (error) {
             toast.error('Error al guardar el resumen');
@@ -99,7 +106,7 @@ export function StatementUploadModal({
                                 placeholder="0.00"
                                 required
                                 autoFocus
-                                className="pl-10 text-xl font-bold font-mono h-11 bg-background border-border text-foreground rounded-xl"
+                                className="pl-10 text-xl font-semibold font-mono h-11 bg-background border-border text-foreground rounded-xl"
                             />
                         </div>
                     </div>
@@ -113,6 +120,13 @@ export function StatementUploadModal({
                             onChange={(date) => date && setDueDate(date)}
                             className="w-full"
                         />
+                    </div>
+
+                    <div className="rounded-xl bg-muted/40 border border-border/70 p-3 flex items-start gap-2.5 text-[11px] text-muted-foreground leading-relaxed">
+                        <Info className="w-4 h-4 shrink-0 mt-0.5 text-foreground/70" />
+                        <span>
+                            Si tenías un saldo pendiente o parcial de meses anteriores en esta tarjeta, se cerrará automáticamente al guardar este nuevo resumen para evitar duplicar la deuda.
+                        </span>
                     </div>
 
                     <div className="flex justify-end gap-2 pt-4 border-t border-border">

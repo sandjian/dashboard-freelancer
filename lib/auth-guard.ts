@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { auth } from '@/auth';
 import { redirect } from 'next/navigation';
 
@@ -10,17 +11,28 @@ export interface AuthenticatedUser {
 }
 
 /**
+ * Deduplica la resolución de sesión dentro de un mismo render RSC usando React.cache().
+ */
+const getCachedSessionUser = cache(async (): Promise<AuthenticatedUser | null> => {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return null;
+  }
+  return session.user as AuthenticatedUser;
+});
+
+/**
  * Obtiene el usuario autenticado actual en Server Components o Server Actions.
  * Si no está autenticado o carece de ID, redirige automáticamente a /login.
  */
 export async function requireUser(): Promise<AuthenticatedUser> {
-  const session = await auth();
+  const user = await getCachedSessionUser();
 
-  if (!session?.user?.id) {
+  if (!user) {
     redirect('/login');
   }
 
-  return session.user as AuthenticatedUser;
+  return user;
 }
 
 /**

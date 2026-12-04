@@ -54,7 +54,7 @@ export default async function Page({
                         </Button>
                     </Link>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                        <h1 className="text-2xl font-semibold tracking-tight text-foreground flex items-center gap-2">
                             <CreditCard className="w-6 h-6 text-primary" />
                             {card.name}
                         </h1>

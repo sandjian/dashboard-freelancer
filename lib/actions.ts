@@ -1,8 +1,9 @@
 "use server"
 
 import { sql } from '@vercel/postgres';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { CACHE_TAGS, invalidateUserCache } from './cache-tags';
 import {
   CardSchema,
   CardState,
@@ -24,7 +25,10 @@ import { requireUser } from './auth-guard';
 
 // --- UTILS ---
 
-function revalidateDashboardPaths(subPaths: string[]) {
+function revalidateDashboardPaths(subPaths: string[], userId?: string, extraTags: string[] = []) {
+  if (userId) {
+    invalidateUserCache(userId, extraTags);
+  }
   revalidatePath('/[locale]/dashboard', 'layout');
   revalidatePath('/dashboard');
   for (const p of subPaths) {
@@ -91,7 +95,7 @@ export async function createCompanyInline(input: {
       RETURNING id, user_id, name, address, email, phone, tax_id, image_url, is_default
     `;
 
-    revalidateDashboardPaths(['/dashboard/finances/invoices/create', '/dashboard/finances/invoices']);
+    revalidateDashboardPaths(['/dashboard/finances/invoices/create', '/dashboard/finances/invoices'], user.id, [CACHE_TAGS.companies(user.id)]);
     return {
       success: true,
       company: inserted.rows[0],
@@ -185,7 +189,7 @@ export async function createInvoice(prevState: InvoiceState, formData: FormData)
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/invoices']);
+  revalidateDashboardPaths(['/dashboard/finances/invoices'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
   redirect('/dashboard/finances/invoices');
 }
 
@@ -201,7 +205,7 @@ export async function deleteInvoice(formData: FormData) {
     await db.query(`DELETE FROM invoices WHERE id = $1 AND user_id = $2`, [id, user.id]);
     await db.query('COMMIT');
 
-    revalidateDashboardPaths(['/dashboard/finances/invoices']);
+    revalidateDashboardPaths(['/dashboard/finances/invoices'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
   } catch (error) {
     await db.query('ROLLBACK');
     console.error('Database Error:', error);
@@ -283,7 +287,7 @@ export async function updateInvoice(id: string, prevState: InvoiceState, formDat
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/invoices', `/dashboard/finances/invoices/${id}/details`]);
+  revalidateDashboardPaths(['/dashboard/finances/invoices', `/dashboard/finances/invoices/${id}/details`], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
   redirect('/dashboard/finances/invoices');
 }
 
@@ -298,8 +302,7 @@ export async function updateInvoiceStatus(id: string, formData: FormData) {
 
   try {
     await sql`UPDATE invoices SET status = ${newStatus} WHERE id = ${id} AND user_id = ${user.id}`;
-    revalidatePath(`/dashboard/finances/invoices/${id}/details`);
-    revalidatePath('/dashboard/finances/invoices');
+    revalidateDashboardPaths([`/dashboard/finances/invoices/${id}/details`, '/dashboard/finances/invoices'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('No se pudo actualizar el estado de la factura.');
@@ -341,7 +344,7 @@ export async function createClient(prevState: ClientState, formData: FormData): 
     };
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/clients', '/dashboard/finances/invoices/create']);
+  revalidateDashboardPaths(['/dashboard/finances/clients', '/dashboard/finances/invoices/create'], user.id, [CACHE_TAGS.clients(user.id)]);
   return { message: "Cliente creado con éxito.", errors: {} };
 }
 
@@ -357,7 +360,7 @@ export async function deleteClient(formData: FormData) {
       return;
     }
     await sql`DELETE FROM clients WHERE id = ${id} AND user_id = ${user.id}`;
-    revalidateDashboardPaths(['/dashboard/finances/clients']);
+    revalidateDashboardPaths(['/dashboard/finances/clients'], user.id, [CACHE_TAGS.clients(user.id)]);
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('Error de Base de Datos: No se pudo eliminar el cliente.');
@@ -392,7 +395,7 @@ export async function updateClient(id: string, prevState: ClientState, formData:
     return { message: 'Error de Base de Datos: No se pudo actualizar el cliente.' };
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/clients', `/dashboard/finances/clients/${id}`]);
+  revalidateDashboardPaths(['/dashboard/finances/clients', `/dashboard/finances/clients/${id}`], user.id, [CACHE_TAGS.clients(user.id)]);
   redirect('/dashboard/finances/clients');
 }
 
@@ -407,6 +410,7 @@ export async function createCategory(name: string): Promise<Category> {
     const newCategory = await sql`
       INSERT INTO expense_categories (name) VALUES (${name}) RETURNING id, name;
     `;
+    revalidateTag(CACHE_TAGS.catalogs);
     revalidateDashboardPaths(['/dashboard/finances/expenses']);
     return newCategory.rows[0] as Category;
   } catch (error) {
@@ -424,6 +428,7 @@ export async function createVendor(name: string): Promise<Vendor> {
     const newVendor = await sql`
       INSERT INTO vendors (name) VALUES (${name}) RETURNING id, name;
     `;
+    revalidateTag(CACHE_TAGS.catalogs);
     revalidateDashboardPaths(['/dashboard/finances/expenses']);
     return newVendor.rows[0] as Vendor;
   } catch (error) {
@@ -467,7 +472,7 @@ export async function createCard(prevState: CardState, formData: FormData): Prom
       errors: {},
     };
   }
-  revalidateDashboardPaths(['/dashboard/finances/cards']);
+  revalidateDashboardPaths(['/dashboard/finances/cards'], user.id, [CACHE_TAGS.cards(user.id)]);
   return { message: 'Tarjeta creada con éxito.', errors: {} };
 }
 
@@ -588,7 +593,7 @@ export async function createExpense(prevState: ExpenseState, formData: FormData)
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/expenses', '/dashboard/finances/banks']);
+  revalidateDashboardPaths(['/dashboard/finances/expenses', '/dashboard/finances/banks'], user.id, [CACHE_TAGS.expenses(user.id), CACHE_TAGS.banks(user.id)]);
   return { message: 'Gasto registrado con éxito.', errors: {} };
 }
 
@@ -683,7 +688,7 @@ async function createExpenseTemplate(prevState: ExpenseState, formData: FormData
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/expenses']);
+  revalidateDashboardPaths(['/dashboard/finances/expenses'], user.id, [CACHE_TAGS.expenses(user.id)]);
   return { message: 'Plantilla recurrente creada con éxito.', errors: {} };
 }
 
@@ -695,7 +700,7 @@ export async function deleteExpense(formData: FormData) {
 
   try {
     await sql`DELETE FROM expenses WHERE id = ${id} AND user_id = ${user.id}`;
-    revalidateDashboardPaths(['/dashboard/finances/expenses']);
+    revalidateDashboardPaths(['/dashboard/finances/expenses'], user.id, [CACHE_TAGS.expenses(user.id)]);
   } catch (error) {
     console.error('Database Error:', error);
     throw new Error('Error de Base de Datos: No se pudo eliminar el gasto.');
@@ -709,9 +714,9 @@ export async function updateExpense(id: string, prevState: ExpenseState, formDat
   const rawStatus = formData.get('status')?.toString();
   const normalizedStatus =
     rawStatus === 'facturado' ? 'paid' :
-    rawStatus === 'pendiente' ? 'pending' :
-    rawStatus === 'vencido' ? 'overdue' :
-    rawStatus || undefined;
+      rawStatus === 'pendiente' ? 'pending' :
+        rawStatus === 'vencido' ? 'overdue' :
+          rawStatus || undefined;
 
   const dateInput = (formData.get('expense_date') || formData.get('date'))?.toString();
 
@@ -777,7 +782,7 @@ export async function updateExpense(id: string, prevState: ExpenseState, formDat
   }
 
   const basePath = '/dashboard/finances/expenses';
-  revalidateDashboardPaths([basePath, `${basePath}/${id}/edit`]);
+  revalidateDashboardPaths([basePath, `${basePath}/${id}/edit`], user.id, [CACHE_TAGS.expenses(user.id)]);
   redirect(basePath);
 }
 
@@ -805,11 +810,11 @@ export async function updateRecurringExpense(
     }
 
     await db.query(
-      `UPDATE expense_templates SET ${columns.join(", ")} WHERE id = ${values.length + 1} AND user_id = ${values.length + 2}`,
+      `UPDATE expense_templates SET ${columns.join(", ")} WHERE id = $${values.length + 1} AND user_id = $${values.length + 2}`,
       [...values, recurrenceId, user.id]
     );
 
-    revalidatePath("/dashboard/finances/expenses");
+    revalidateDashboardPaths(['/dashboard/finances/expenses'], user.id, [CACHE_TAGS.expenses(user.id)]);
   } finally {
     db.release();
   }
@@ -883,7 +888,7 @@ export async function processRecurringExpenses(
     }
 
     await db.query('COMMIT');
-    revalidatePath('/dashboard/finances/expenses');
+    revalidateDashboardPaths(['/dashboard/finances/expenses'], user.id, [CACHE_TAGS.expenses(user.id)]);
     return { success: true, count };
 
   } catch (error) {
@@ -949,7 +954,7 @@ export async function checkRecurringExpenses() {
     }
 
     await db.query('COMMIT');
-    revalidatePath('/dashboard/finances/expenses');
+    revalidateDashboardPaths(['/dashboard/finances/expenses'], user.id, [CACHE_TAGS.expenses(user.id)]);
     return { message: `Se generaron ${dueTemplates.rows.length} gastos recurrentes.` };
 
   } catch (error) {
@@ -1017,8 +1022,27 @@ export async function saveCardStatement(formData: FormData) {
 
   const db = await sql.connect();
   try {
+    await db.query('BEGIN');
+
     const cardCheck = await db.query(`SELECT id FROM cards WHERE id = $1 AND user_id = $2`, [cardId, user.id]);
     if (cardCheck.rows.length === 0) throw new Error('Tarjeta no autorizada.');
+
+    // Cerrar automáticamente resúmenes anteriores abiertos (arrastre al nuevo período) para evitar duplicación de deuda
+    const prevOpenRes = await db.query(
+      `UPDATE card_statements
+       SET status = 'paid'
+       WHERE card_id = $1
+         AND statement_month < $2::date
+         AND status IN ('pending', 'partially_paid')
+       RETURNING (total_amount - COALESCE(paid_amount, 0)) AS carried_over`,
+      [cardId, statementMonth]
+    );
+
+    const rolledOverAmount = prevOpenRes.rows.reduce(
+      (sum, row) => sum + Math.max(0, Number(row.carried_over || 0)),
+      0
+    );
+
     // Operación Upsert con closing_date incluida para satisfacer la restricción NOT NULL
     await db.query(
       `INSERT INTO card_statements (
@@ -1044,10 +1068,12 @@ export async function saveCardStatement(formData: FormData) {
       [cardId, statementMonth, amount, closingDate, dueDate]
     );
 
-    revalidatePath('/dashboard');
-    revalidatePath('/dashboard/finances/cards');
-    revalidatePath('/dashboard/finances/expenses');
+    await db.query('COMMIT');
+
+    revalidateDashboardPaths(['/dashboard/finances/cards', '/dashboard/finances/expenses', '/dashboard'], user.id, [CACHE_TAGS.cards(user.id), CACHE_TAGS.expenses(user.id)]);
+    return { rolledOverAmount, rolledOverCount: prevOpenRes.rowCount ?? 0 };
   } catch (error) {
+    await db.query('ROLLBACK');
     console.error('Error al guardar resumen de tarjeta:', error);
     throw new Error('No se pudo registrar el resumen.');
   } finally {
@@ -1065,7 +1091,20 @@ export async function toggleCardStatementStatus(statementId: string | number, cu
   try {
     await db.query('BEGIN');
 
-    // 1. Actualizar el estado del resumen en card_statements y sincronicar paid_amount
+    // 1. Verificar propiedad del resumen antes de modificar
+    const statementRes = await db.query(
+      `SELECT cs.total_amount, cs.statement_month, cs.card_id, c.name as card_name
+       FROM card_statements cs
+       JOIN cards c ON cs.card_id = c.id
+       WHERE cs.id = $1 AND c.user_id = $2`,
+      [statementId, user.id]
+    );
+
+    if (statementRes.rows.length === 0) {
+      throw new Error('Resumen no autorizado o inexistente.');
+    }
+
+    // 2. Actualizar el estado del resumen en card_statements y sincronizar paid_amount
     await db.query(
       `UPDATE card_statements 
        SET status = $1,
@@ -1080,15 +1119,6 @@ export async function toggleCardStatementStatus(statementId: string | number, cu
     const statementIdentifier = `[statement_id:${statementId}]`;
 
     if (nextStatus === 'paid') {
-      // 2. Obtener datos del resumen y de la tarjeta
-      const statementRes = await db.query(
-        `SELECT cs.total_amount, cs.statement_month, cs.card_id, c.name as card_name
-         FROM card_statements cs
-         JOIN cards c ON cs.card_id = c.id
-         WHERE cs.id = $1 AND c.user_id = $2`,
-        [statementId, user.id]
-      );
-
       if (statementRes.rows.length > 0) {
         const row = statementRes.rows[0];
         const cardName = row.card_name;
@@ -1147,9 +1177,7 @@ export async function toggleCardStatementStatus(statementId: string | number, cu
 
     await db.query('COMMIT');
 
-    revalidatePath('/dashboard/finances/cards');
-    revalidatePath('/dashboard/finances/expenses');
-    revalidatePath('/dashboard/finances');
+    revalidateDashboardPaths(['/dashboard/finances/cards', '/dashboard/finances/expenses'], user.id, [CACHE_TAGS.cards(user.id), CACHE_TAGS.expenses(user.id)]);
 
     return { success: true, status: nextStatus };
   } catch (error) {
@@ -1229,8 +1257,7 @@ export async function toggleInvoicePaymentStatus(invoiceId: string, currentStatu
       WHERE id = ${invoiceId} AND user_id = ${user.id}
     `;
 
-    revalidatePath('/dashboard/finances/invoices');
-    revalidatePath('/dashboard/finances');
+    revalidateDashboardPaths(['/dashboard/finances/invoices'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
     return { success: true, status: nextStatus };
   } catch (error) {
     console.error('Error al actualizar estado de la factura:', error);
@@ -1300,8 +1327,7 @@ export async function createBankAccount(formData: FormData) {
       VALUES (${name}, ${account_type}, ${currency}, ${balanceInCents}, ${color}, ${user.id})
     `;
 
-    revalidatePath('/dashboard/finances/banks');
-    revalidatePath('/dashboard');
+    revalidateDashboardPaths(['/dashboard/finances/banks'], user.id, [CACHE_TAGS.banks(user.id)]);
     return { success: true };
   } catch (error) {
     console.error('Error al crear cuenta bancaria:', error);
@@ -1322,8 +1348,7 @@ export async function updateAccountBalance(accountId: string, newBalance: number
       WHERE id = ${accountId} AND user_id = ${user.id}
     `;
 
-    revalidatePath('/dashboard/finances/banks');
-    revalidatePath('/dashboard');
+    revalidateDashboardPaths(['/dashboard/finances/banks'], user.id, [CACHE_TAGS.banks(user.id)]);
     return { success: true };
   } catch (error) {
     console.error('Error al actualizar saldo:', error);
@@ -1333,8 +1358,8 @@ export async function updateAccountBalance(accountId: string, newBalance: number
 
 
 export async function payCardStatement(
-  statementId: string, 
-  accountId: string, 
+  statementId: string,
+  accountId: string,
   amountToPay?: number
 ) {
   'use server';
@@ -1457,10 +1482,7 @@ export async function payCardStatement(
   }
 
   // Revalidar rutas solicitadas
-  revalidatePath('/dashboard');
-  revalidatePath('/dashboard/finances/cards');
-  revalidatePath('/dashboard/finances/expenses');
-  revalidatePath('/dashboard/finances/banks');
+  revalidateDashboardPaths(['/dashboard/finances/cards', '/dashboard/finances/expenses', '/dashboard/finances/banks'], user.id, [CACHE_TAGS.cards(user.id), CACHE_TAGS.expenses(user.id), CACHE_TAGS.banks(user.id)]);
 }
 
 export async function createQuickExpense(formData: FormData) {
@@ -1535,9 +1557,7 @@ export async function createQuickExpense(formData: FormData) {
     db.release();
   }
 
-  revalidatePath('/dashboard');
-  revalidatePath('/dashboard/finances/expenses');
-  revalidatePath('/dashboard/finances/banks');
+  revalidateDashboardPaths(['/dashboard/finances/expenses', '/dashboard/finances/banks'], user.id, [CACHE_TAGS.expenses(user.id), CACHE_TAGS.banks(user.id)]);
 }
 
 
@@ -1625,8 +1645,7 @@ export async function transferBetweenAccounts(formData: FormData) {
     db.release();
   }
 
-  revalidatePath('/dashboard/finances/banks');
-  revalidatePath('/dashboard');
+  revalidateDashboardPaths(['/dashboard/finances/banks'], user.id, [CACHE_TAGS.banks(user.id)]);
 }
 
 export async function collectInvoice(invoiceId: string, accountId: string) {
@@ -1714,9 +1733,7 @@ export async function collectInvoice(invoiceId: string, accountId: string) {
     db.release();
   }
 
-  revalidatePath('/dashboard');
-  revalidatePath('/dashboard/finances/invoices');
-  revalidatePath('/dashboard/finances/banks');
+  revalidateDashboardPaths(['/dashboard/finances/invoices', '/dashboard/finances/banks'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.banks(user.id), CACHE_TAGS.clients(user.id)]);
 }
 
 export async function logOut() {
@@ -1725,4 +1742,4 @@ export async function logOut() {
 }
 
 
-
+

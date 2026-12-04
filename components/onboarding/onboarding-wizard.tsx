@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { completeOnboarding, type OnboardingInput } from '@/lib/actions/onboarding';
 import { formatCurrency } from '@/lib/utils';
+import { AvalonLogo } from '@/components/brand/avalon-logo';
 
 type DraftAccount = {
   id: string;
@@ -149,13 +150,21 @@ export function OnboardingWizard({ userName }: { userName?: string | null }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background text-foreground">
-      <Card className="w-full max-w-2xl border-border bg-card shadow-xl overflow-hidden">
-        <CardHeader className="border-b border-border bg-muted/20 pb-6">
+    <div className="relative isolate min-h-screen flex items-center justify-center p-4 text-foreground overflow-hidden">
+      <div className="avalon-mesh" aria-hidden="true">
+        <i /><i /><i /><i />
+      </div>
+      <Card className="relative z-10 w-full max-w-2xl glass-pane border-[var(--cb-rim)] overflow-hidden">
+        <CardHeader className="border-b border-[var(--cb-line)] bg-white/25 dark:bg-white/[0.03] pb-6">
           <div className="flex items-center justify-between mb-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-secondary/40 text-secondary-foreground border border-border">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Paso {step + 1} de 4</span>
+            <div className="flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+                <AvalonLogo className="w-4 h-4" />
+              </span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--cb-well)] text-foreground border border-[var(--cb-line)]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Paso {step + 1} de 4</span>
+              </div>
             </div>
             <div className="flex gap-1.5">
               {[0, 1, 2, 3].map((idx) => (
@@ -168,7 +177,7 @@ export function OnboardingWizard({ userName }: { userName?: string | null }) {
               ))}
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">
+          <CardTitle className="text-2xl font-semibold">
             {step === 0 && `¡Hola${userName ? `, ${userName}` : ''}! Configuremos tu base financiera`}
             {step === 1 && 'Efectivo en Mano'}
             {step === 2 && 'Cuentas Bancarias y Billeteras'}
@@ -361,7 +370,7 @@ export function OnboardingWizard({ userName }: { userName?: string | null }) {
                       <span className="text-xs uppercase font-mono text-muted-foreground">
                         Liquidez Total Inicial (ARS)
                       </span>
-                      <p className="text-2xl font-bold font-mono mt-1">
+                      <p className="text-2xl font-semibold font-mono mt-1">
                         {formatCurrency(totalInitialARS)}
                       </p>
                     </div>
@@ -369,7 +378,7 @@ export function OnboardingWizard({ userName }: { userName?: string | null }) {
                       <span className="text-xs uppercase font-mono text-muted-foreground">
                         Reserva Total Inicial (USD)
                       </span>
-                      <p className="text-2xl font-bold font-mono mt-1">
+                      <p className="text-2xl font-semibold font-mono mt-1">
                         US$ {totalInitialUSD.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
                       </p>
                     </div>

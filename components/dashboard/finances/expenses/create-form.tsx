@@ -14,7 +14,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useFormScrollOnError } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
-import { Banknote, CreditCard as CardIcon, Wallet } from 'lucide-react';
+import { Banknote, Building2, CreditCard as CardIcon, Home, Wallet } from 'lucide-react';
 import { PaymentMethodSelector } from '@/components/ui/payment-method-selector';
 import { useTranslations } from 'next-intl';
 
@@ -123,26 +123,26 @@ export function CreateExpenseForm({
               type="button"
               onClick={() => setEntityType('personal')}
               className={cn(
-                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all",
+                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer",
                 entityType === 'personal'
                   ? "bg-background text-foreground shadow-sm border border-border font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>🏠</span>
+              <Home className="w-4 h-4 opacity-80" />
               <span>{t('destinationPersonal')}</span>
             </button>
             <button
               type="button"
               onClick={() => setEntityType('business')}
               className={cn(
-                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all",
+                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all cursor-pointer",
                 entityType === 'business'
                   ? "bg-background text-foreground shadow-sm border border-border font-semibold"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <span>🏢</span>
+              <Building2 className="w-4 h-4 opacity-80" />
               <span>{t('destinationBusiness')}</span>
             </button>
           </div>
@@ -161,7 +161,7 @@ export function CreateExpenseForm({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             className={cn(
-              "pl-14 h-20 text-4xl font-bold bg-muted/20 border-border rounded-2xl shadow-inner text-center",
+              "pl-14 h-20 text-4xl font-semibold bg-muted/20 border-border rounded-2xl shadow-inner text-center",
               "focus:ring-2 focus:ring-primary/20 focus:border-primary/50 text-foreground placeholder:text-muted-foreground/50",
               "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             )}

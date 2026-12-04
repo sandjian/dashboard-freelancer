@@ -76,7 +76,7 @@ export function CreateExpenseDialog({
                 <DialogTrigger asChild>
                     <Button
                         className={cn(
-                            "relative overflow-hidden bg-secondary/40 text-secondary-foreground hover:bg-secondary/30 hover:border-secondary/30 hover:text-accent dark:hover:text-secondary-foreground shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-xl cursor-pointer w-full sm:w-auto justify-center",
+                            "btn-shimmer relative overflow-hidden bg-[var(--cb-pill)] text-[var(--cb-on-pill)] hover:opacity-92 shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-full cursor-pointer w-full sm:w-auto justify-center",
                             triggerClassName
                         )}
                     >
@@ -87,7 +87,7 @@ export function CreateExpenseDialog({
                     </Button>
                 </DialogTrigger>
             )}
-            <DialogContent className="sm:max-w-2xl bg-card border-border p-4 py-8 text-foreground max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-2xl glass-float border-[var(--cb-rim)] p-5 sm:p-6 text-foreground max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle>{t('createExpense')}</DialogTitle>
                     <DialogDescription className="text-muted-foreground">

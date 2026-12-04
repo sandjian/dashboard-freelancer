@@ -4,7 +4,11 @@ import type { NextConfig } from "next";
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
   experimental: {
+    useCache: true,
     serverActions: {
       bodySizeLimit: '4mb',
     },

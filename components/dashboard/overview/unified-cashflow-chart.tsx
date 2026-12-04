@@ -111,7 +111,7 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                         <ArrowUpRight className="w-3.5 h-3.5 text-foreground" />
                         {t("totalIncomePeriod")}
                     </span>
-                    <p className="text-lg font-bold font-mono text-foreground mt-0.5">
+                    <p className="text-lg font-semibold font-mono text-foreground mt-0.5">
                         {formatCurrency(totalIncome)}
                     </p>
                 </div>
@@ -120,7 +120,7 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                         <ArrowDownRight className="w-3.5 h-3.5 text-muted-foreground" />
                         {t("totalExpensesPeriod")}
                     </span>
-                    <p className="text-lg font-bold font-mono text-muted-foreground mt-0.5">
+                    <p className="text-lg font-semibold font-mono text-muted-foreground mt-0.5">
                         {formatCurrency(totalExpense)}
                     </p>
                 </div>
@@ -142,12 +142,22 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                         }}
                     >
                         <defs>
+                            <linearGradient id="strokeCashflowIncome" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stopColor="var(--foreground)" stopOpacity={0.35} />
+                                <stop offset="45%" stopColor="var(--foreground)" stopOpacity={0.85} />
+                                <stop offset="100%" stopColor="var(--foreground)" stopOpacity={1} />
+                            </linearGradient>
+                            <linearGradient id="strokeCashflowExpense" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stopColor="var(--muted-foreground)" stopOpacity={0.3} />
+                                <stop offset="50%" stopColor="var(--muted-foreground)" stopOpacity={0.75} />
+                                <stop offset="100%" stopColor="var(--muted-foreground)" stopOpacity={0.95} />
+                            </linearGradient>
                             <linearGradient id="fillCashflowIncome" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.25} />
+                                <stop offset="5%" stopColor="var(--foreground)" stopOpacity={0.22} />
                                 <stop offset="95%" stopColor="var(--foreground)" stopOpacity={0.0} />
                             </linearGradient>
                             <linearGradient id="fillCashflowExpense" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="var(--muted-foreground)" stopOpacity={0.2} />
+                                <stop offset="5%" stopColor="var(--muted-foreground)" stopOpacity={0.18} />
                                 <stop offset="95%" stopColor="var(--muted-foreground)" stopOpacity={0.0} />
                             </linearGradient>
                         </defs>
@@ -180,8 +190,8 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                             <Area
                                 dataKey="income"
                                 type="monotone"
-                                stroke="var(--foreground)"
-                                strokeWidth={2}
+                                stroke="url(#strokeCashflowIncome)"
+                                strokeWidth={2.5}
                                 fill="url(#fillCashflowIncome)"
                                 fillOpacity={1}
                                 activeDot={{ r: 5, strokeWidth: 0, fill: "var(--foreground)" }}
@@ -192,7 +202,7 @@ export function UnifiedCashFlowChart({ data, baseline }: UnifiedCashFlowChartPro
                             <Area
                                 dataKey="expense"
                                 type="monotone"
-                                stroke="var(--muted-foreground)"
+                                stroke="url(#strokeCashflowExpense)"
                                 strokeWidth={2}
                                 strokeDasharray="4 4"
                                 fill="url(#fillCashflowExpense)"

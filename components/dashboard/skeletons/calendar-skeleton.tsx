@@ -4,7 +4,7 @@ export function CalendarViewSkeleton() {
     return (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start animate-pulse">
             {/* Main Calendar Column (8 cols) */}
-            <div className="xl:col-span-8 flex flex-col bg-card rounded-xl border border-border/80 shadow-sm overflow-hidden min-h-[580px] sm:min-h-[640px]">
+            <div className="xl:col-span-8 flex flex-col glass-pane rounded-[22px] overflow-hidden min-h-[580px] sm:min-h-[640px]">
                 {/* Header Toolbar */}
                 <div className="flex flex-wrap items-center justify-between p-4 border-b border-border/80 bg-muted/20 gap-3">
                     <div className="flex items-center gap-3">
@@ -48,7 +48,7 @@ export function CalendarViewSkeleton() {
             </div>
 
             {/* Sidebar Column (4 cols) */}
-            <div className="xl:col-span-4 flex flex-col bg-card rounded-xl border border-border/80 shadow-sm overflow-hidden h-[640px]">
+            <div className="xl:col-span-4 flex flex-col glass-pane rounded-[22px] overflow-hidden h-[640px]">
                 {/* Sidebar Header */}
                 <div className="p-4 border-b border-border/60 bg-muted/20 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">

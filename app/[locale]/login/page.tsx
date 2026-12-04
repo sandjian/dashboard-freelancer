@@ -1,8 +1,10 @@
 import InteractiveLoginForm from '@/components/auth/interactive-login-form';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Login | Dashboard Freelancer',
+    title: 'Iniciar Sesión',
+    description:
+        'Accede a AVALON, tu dashboard financiero inteligente para controlar liquidez, facturas, gastos, tarjetas y agenda.',
 };
 
 export default function LoginPage() {

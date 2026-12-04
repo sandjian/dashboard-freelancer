@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { X } from 'lucide-react';
+import { Search as SearchIcon, X } from 'lucide-react';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -53,7 +52,7 @@ export default function Search({ placeholder }: { placeholder: string }) {
             }}
             value={value}
           />
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
+          <SearchIcon className="absolute left-3 top-1/2 h-[16px] w-[16px] -translate-y-1/2 text-muted-foreground/70 pointer-events-none" />
 
           {value && (
             <button

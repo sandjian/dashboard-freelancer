@@ -19,7 +19,7 @@ const CustomTooltip = ({ active, payload, label, totalLabel }: TooltipProps<Valu
             <div className="rounded-[var(--radius-md)] border border-border bg-popover/95 dark:bg-popover/90 p-3 shadow-lg backdrop-blur-md">
                 <div className="mb-1 text-xs font-medium text-muted-foreground">{label}</div>
                 <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-bold font-mono text-foreground">
+                    <span className="text-sm font-semibold font-mono text-foreground">
                         {formatCurrency(Number(payload[0].value))}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{totalLabel || 'Gasto Total'}</span>
@@ -73,7 +73,7 @@ export function ExpensesHistoryChart({ data }: { data: HistoryData[] }) {
                     stroke="none"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={40}
-                    className="fill-secondary/40 hover:fill-secondary/30 dark:fill-foreground/90 dark:hover:fill-foreground transition-colors duration-200"
+                    className="fill-foreground/85 hover:fill-foreground transition-colors duration-200"
                 />
             </BarChart>
         </ResponsiveContainer>

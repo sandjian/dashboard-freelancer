@@ -17,7 +17,7 @@ const CustomTooltip = ({ active, payload, label, netIncomeLabel }: TooltipProps<
             <div className="rounded-[var(--radius-md)] border border-border bg-popover/95 dark:bg-popover/90 p-3 shadow-lg backdrop-blur-md">
                 <div className="mb-1 text-xs font-medium text-muted-foreground">{label}</div>
                 <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-bold font-mono text-foreground">
+                    <span className="text-sm font-semibold font-mono text-foreground">
                         {formatCurrency(Number(payload[0].value))}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{netIncomeLabel || 'Ingreso Neto'}</span>

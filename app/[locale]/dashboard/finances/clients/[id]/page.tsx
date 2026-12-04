@@ -30,7 +30,7 @@ export default async function ClientDetailsPage({
   const { client, invoices } = data;
 
   return (
-    <div className="p-4 sm:p-6 w-full max-w-[1600px] m-auto space-y-8 min-h-screen text-foreground">
+    <div className="w-full space-y-6 sm:space-y-8 text-foreground">
       {/* 1. Hero Profile Header & Controls */}
       <ClientProfileHeader client={client} />
 
@@ -41,7 +41,7 @@ export default async function ClientDetailsPage({
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div>
-            <h2 className="text-lg font-bold text-foreground">{t('activityFinances')}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t('activityFinances')}</h2>
             <p className="text-xs text-muted-foreground">{t('activityFinancesSubtitle')}</p>
           </div>
         </div>
@@ -63,7 +63,7 @@ export default async function ClientDetailsPage({
       <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <div>
-            <h2 className="text-lg font-bold text-foreground">{t('invoicesHistory')}</h2>
+            <h2 className="text-lg font-semibold text-foreground">{t('invoicesHistory')}</h2>
             <p className="text-xs text-muted-foreground">{t('invoicesHistorySubtitle')}</p>
           </div>
           <span className="text-xs font-mono text-muted-foreground">

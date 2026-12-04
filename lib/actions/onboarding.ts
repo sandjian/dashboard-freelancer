@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { requireUser } from '@/lib/auth-guard';
+import { invalidateUserCache, CACHE_TAGS } from '@/lib/cache-tags';
 
 const InitialAccountSchema = z.object({
   name: z.string().min(1, 'El nombre de la cuenta es obligatorio'),
@@ -99,6 +100,7 @@ export async function completeOnboarding(input: OnboardingInput) {
     sameSite: 'lax',
   });
 
+  invalidateUserCache(user.id, [CACHE_TAGS.banks(user.id)]);
   revalidatePath('/[locale]/dashboard', 'layout');
   revalidatePath('/dashboard');
   return { success: true };

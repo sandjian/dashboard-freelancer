@@ -57,13 +57,7 @@ function inferNetworkFromName(name: string): CardNetwork {
     return "generic";
 }
 
-import { MoreVertical, Trash2 } from "lucide-react";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Trash2 } from "lucide-react";
 
 export function RealCard({
     id,
@@ -156,7 +150,7 @@ export function RealCard({
                     }
                     customBack={
                         <div className="flex flex-col justify-between h-full pt-1">
-                            {/* Fila superior en el dorso: Estado y Menú de 3 puntos */}
+                            {/* Fila superior en el dorso: Estado */}
                             <div className="flex justify-between items-center">
                                 <span className="text-[10px] font-mono font-medium tracking-wider uppercase text-white/70">
                                     {statement ? (
@@ -167,29 +161,6 @@ export function RealCard({
                                             : t("statementPending")
                                     ) : t("noMovements")}
                                 </span>
-
-                                <div className="relative">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <button
-                                                type="button"
-                                                className="h-7 w-7 rounded-lg flex items-center justify-center text-white/80 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors cursor-pointer outline-none shadow-xs"
-                                                aria-label="Más opciones"
-                                            >
-                                                <MoreVertical className="w-3.5 h-3.5" />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="w-44 bg-card border-border text-foreground">
-                                            <DropdownMenuItem
-                                                onClick={() => setIsDeleteDialogOpen(true)}
-                                                className="text-red-500 hover:text-red-600 focus:text-red-600 focus:bg-red-500/10 cursor-pointer gap-2"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                                <span>{t("deleteCard")}</span>
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
                             </div>
 
                             {/* Centro del dorso: Total del período */}
@@ -201,7 +172,7 @@ export function RealCard({
                                                 {statement.status === 'partially_paid' ? t("remainingDebt") : t("periodTotal")}
                                             </span>
                                         </div>
-                                        <p className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-white drop-shadow-sm">
+                                        <p className="text-xl sm:text-2xl font-mono font-semibold tracking-tight text-white drop-shadow-sm">
                                             {formatCurrency(
                                                 statement.status === 'partially_paid'
                                                     ? Math.max(0, statement.totalAmount - (statement.paidAmount || 0))

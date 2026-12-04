@@ -49,7 +49,7 @@ export function AccountBalanceModal({ account }: { account: BankAccount }) {
             </DialogTrigger>
             <DialogContent className="sm:max-w-md bg-card border-border text-foreground">
                 <DialogHeader>
-                    <DialogTitle className="text-base font-bold text-foreground">
+                    <DialogTitle className="text-base font-semibold text-foreground">
                         {t('reconcileBalanceTitle', { account: account.name })}
                     </DialogTitle>
                 </DialogHeader>
@@ -66,7 +66,7 @@ export function AccountBalanceModal({ account }: { account: BankAccount }) {
                             step="0.01"
                             value={balance}
                             onChange={(e) => setBalance(e.target.value)}
-                            className="font-mono text-base font-bold h-11 bg-background border-border"
+                            className="font-mono text-base font-semibold h-11 bg-background border-border"
                         />
                     </div>
                     <div className="flex justify-end gap-2 pt-2 border-t border-border/50">

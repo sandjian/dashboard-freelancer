@@ -1,14 +1,25 @@
 import { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export type ImpactCardTone = "sky" | "mint" | "lemon" | "coral" | "glass";
+
 interface TranslucentImpactCardProps {
     title: string;
     value: string;
     subtitle?: string;
     trend?: string;
     icon: LucideIcon;
+    tone?: ImpactCardTone;
     className?: string;
 }
+
+const TONE_CLASSES: Record<ImpactCardTone, string> = {
+    sky: "cb-tile-sky",
+    mint: "cb-tile-mint",
+    lemon: "cb-tile-lemon",
+    coral: "cb-tile-coral",
+    glass: "glass-pane",
+};
 
 export function TranslucentImpactCard({
     title,
@@ -16,40 +27,44 @@ export function TranslucentImpactCard({
     subtitle,
     trend,
     icon: Icon,
-    className
+    tone = "glass",
+    className,
 }: TranslucentImpactCardProps) {
     return (
         <div
             className={cn(
-                "group relative overflow-hidden rounded-[var(--radius)] p-5 sm:p-6 transition-all duration-300",
-                "bg-secondary/40 hover:bg-secondary/30 dark:bg-foreground/90 dark:hover:bg-foreground",
-                "border border-border",
-                "shadow-xs hover:shadow-sm",
+                "group relative overflow-hidden rounded-[22px] p-5 sm:p-6 transition-all duration-300 hover:-translate-y-0.5",
+                TONE_CLASSES[tone],
                 className
             )}
         >
-            <div className="absolute bottom-0 left-0 right-0 top-0 bg-[repeating-linear-gradient(45deg,#808080_0px_1px,transparent_1px_10px)] opacity-30 mask-[radial-gradient(ellipse_80%_50%_at_100%_0%,#000_70%,transparent_110%)] pointer-events-none"></div>
-            {/* Header: Title + Icon */}
+            {/* Subtle glass sheen top edge */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent opacity-70" />
+
+            {/* Header: Title + Icon + Optional Trend pill */}
             <div className="flex items-center justify-between gap-3 relative z-10">
-                <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-card dark:bg-accent /80  text-secondary/40 dark:text-foreground transition-transform duration-300  shadow-xs">
-                        <Icon className="h-5 w-5" />
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="p-2 rounded-xl bg-white/60 dark:bg-white/10 text-foreground border border-white/40 dark:border-white/10 shadow-2xs transition-transform duration-300 group-hover:scale-105 shrink-0">
+                        <Icon className="h-4 w-4" />
                     </div>
-                    <div>
-                        <p className="text-xs font-semibold tracking-wider uppercase text-accent">
-                            {title}
-                        </p>
-                    </div>
+                    <p className="text-[12.5px] font-semibold tracking-tight text-foreground/80 truncate">
+                        {title}
+                    </p>
                 </div>
+                {trend && (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/55 dark:bg-white/10 text-foreground/80 border border-white/40 dark:border-white/10 shrink-0">
+                        {trend}
+                    </span>
+                )}
             </div>
 
             {/* Value Section */}
             <div className="mt-4 relative z-10">
-                <div className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-accent">
+                <div className="text-2xl sm:text-[28px] font-semibold tracking-tight leading-tight text-foreground tabular-nums">
                     {value}
                 </div>
                 {subtitle && (
-                    <p className="text-xs text-accent mt-1.5 font-medium">
+                    <p className="text-xs text-foreground/70 mt-2 font-medium pt-2.5 border-t border-dashed border-foreground/15 truncate">
                         {subtitle}
                     </p>
                 )}

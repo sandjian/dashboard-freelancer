@@ -43,7 +43,7 @@ export function RecentCardActivity({ activity }: RecentCardActivityProps) {
                                 <span className="text-xs font-medium text-foreground truncate max-w-[160px]" title={item.concept}>
                                     {item.concept}
                                 </span>
-                                <span className="text-xs font-mono font-bold text-foreground">{formatCurrency(item.amount)}</span>
+                                <span className="text-xs font-mono font-semibold text-foreground">{formatCurrency(item.amount)}</span>
                             </div>
                             <div className="flex justify-between items-center mt-1">
                                 <Badge variant="outline" className="text-[10px] px-2 py-0 h-4 border border-border bg-secondary/30 text-secondary-foreground font-mono font-normal">
@@ -59,7 +59,7 @@ export function RecentCardActivity({ activity }: RecentCardActivityProps) {
                                 <div className="h-11 w-11 rounded-xl flex items-center justify-center mb-2 bg-secondary/40 text-foreground border border-border">
                                     <Wallet className="h-5 w-5" />
                                 </div>
-                                <h4 className="text-base font-bold font-mono text-foreground">{formatCurrency(item.amount)}</h4>
+                                <h4 className="text-base font-semibold font-mono text-foreground">{formatCurrency(item.amount)}</h4>
                                 <p className="text-xs text-muted-foreground text-center px-2">{item.concept}</p>
                             </div>
                             <div className="space-y-2 text-xs">

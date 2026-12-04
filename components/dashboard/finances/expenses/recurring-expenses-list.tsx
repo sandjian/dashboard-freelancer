@@ -35,7 +35,7 @@ export function RecurringExpensesList({ items }: { items: RecurringExpenseItem[]
                             <span className="text-xs font-medium text-foreground truncate max-w-[150px]" title={item.concept}>
                                 {item.concept}
                             </span>
-                            <span className="text-xs font-bold font-mono text-secondary/40 dark:text-foreground/90">{formatCurrency(item.amount)}</span>
+                            <span className="text-xs font-semibold font-mono text-secondary/40 dark:text-foreground/90">{formatCurrency(item.amount)}</span>
                         </div>
 
                         <div className="flex justify-between items-center mt-1">
@@ -57,7 +57,7 @@ export function RecurringExpensesList({ items }: { items: RecurringExpenseItem[]
                         <div className="h-12 w-12 rounded-full bg-secondary/40 hover:bg-secondary/30 dark:bg-foreground/90 dark:hover:bg-foreground flex items-center justify-center mb-3 text-secondary-foreground dark:text-background border border-border transition-colors">
                             <CalendarClock className="h-6 w-6" />
                         </div>
-                        <h3 className="text-lg font-bold font-mono text-foreground">{formatCurrency(item.amount)}</h3>
+                        <h3 className="text-lg font-semibold font-mono text-foreground">{formatCurrency(item.amount)}</h3>
                         <p className="text-sm text-muted-foreground font-medium">{item.concept}</p>
                     </div>
 

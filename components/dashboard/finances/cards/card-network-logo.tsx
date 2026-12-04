@@ -45,7 +45,7 @@ export function CardNetworkLogo({ network, className }: CardNetworkLogoProps) {
             return (
                 <div
                     className={cn(
-                        "h-6 px-1.5 py-0.5 rounded border border-white/40 flex items-center justify-center font-black tracking-tighter text-[10px] text-white/90 bg-white/10 uppercase select-none font-sans",
+                        "h-6 px-1.5 py-0.5 rounded border border-white/40 flex items-center justify-center font-semibold tracking-tighter text-[10px] text-white/90 bg-white/10 uppercase select-none font-sans",
                         className
                     )}
                     aria-label="American Express"

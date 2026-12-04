@@ -4,6 +4,7 @@ import { sql } from '@vercel/postgres';
 import { revalidatePath } from 'next/cache';
 import { ClientSchema, ClientState } from './definitions';
 import { requireUser } from './auth-guard';
+import { invalidateUserCache, CACHE_TAGS } from './cache-tags';
 
 const UpdateClientSchema = ClientSchema.omit({ id: true });
 
@@ -46,6 +47,7 @@ export async function updateClient(
         return { message: 'Database Error: Failed to Update Client.' };
     }
 
+    invalidateUserCache(user.id, [CACHE_TAGS.clients(user.id)]);
     revalidatePath('/[locale]/dashboard', 'layout');
     revalidatePath('/dashboard/finances/clients');
     revalidatePath('/es/dashboard/finances/clients');

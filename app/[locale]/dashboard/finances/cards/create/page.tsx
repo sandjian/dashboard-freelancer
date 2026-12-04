@@ -40,7 +40,7 @@ export default async function CreateCardPage() {
                             <Sparkles className="w-3.5 h-3.5 text-accent dark:text-secondary-foreground" />
                             <span>{t('cardOnboardingBadge')}</span>
                         </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground/80 font-sans">
+                        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/80 font-sans">
                             {t('registerNewCard')}
                         </h1>
                         <p className="text-xs sm:text-sm text-muted-foreground">

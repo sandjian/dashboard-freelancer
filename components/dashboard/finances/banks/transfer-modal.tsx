@@ -182,7 +182,7 @@ export function TransferModal({ accounts }: { accounts: BankAccount[] }) {
                             required
                             value={amount}
                             onChange={(e) => setAmount(e.target.value)}
-                            className="text-xl font-bold font-mono h-11"
+                            className="text-xl font-semibold font-mono h-11"
                         />
                     </div>
 

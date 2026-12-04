@@ -2,8 +2,6 @@
 
 import { useRef } from 'react';
 import Link from 'next/link';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 // Importaciones de UI y utilidades
 import {
@@ -195,7 +193,7 @@ export default function InvoiceDetails({ invoice }: { invoice: FullInvoice }) {
               <div className="space-y-2 text-right text-xs bg-muted/20 p-4 rounded-xl border border-border/40">
                 <div className="flex justify-between"><span className="text-muted-foreground">Subtotal:</span><span className="font-mono text-foreground">{formatCurrency(subtotal)}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Descuento ({invoice.discount}%):</span><span className="font-mono text-foreground">-{formatCurrency(subtotal * (invoice.discount / 100))}</span></div>
-                <div className="flex justify-between pt-2 border-t border-border/60"><span className="font-medium text-sm text-foreground">Total:</span><span className="font-bold text-base font-mono text-foreground">{formatCurrency(invoice.amount)}</span></div>
+                <div className="flex justify-between pt-2 border-t border-border/60"><span className="font-medium text-sm text-foreground">Total:</span><span className="font-semibold text-base font-mono text-foreground">{formatCurrency(invoice.amount)}</span></div>
               </div>
             </div>
 

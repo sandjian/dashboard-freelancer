@@ -3,6 +3,7 @@
 import { sql } from '@vercel/postgres';
 import { revalidatePath } from 'next/cache';
 import { requireUser } from './auth-guard';
+import { invalidateUserCache, CACHE_TAGS } from './cache-tags';
 
 export async function deleteClient(clientId: string) {
     const user = await requireUser();
@@ -25,6 +26,7 @@ export async function deleteClient(clientId: string) {
         `, [clientId, user.id]);
 
         await db.query('COMMIT');
+        invalidateUserCache(user.id, [CACHE_TAGS.clients(user.id), CACHE_TAGS.invoices(user.id)]);
         revalidatePath('/[locale]/dashboard', 'layout');
         revalidatePath('/dashboard/finances/clients');
         revalidatePath('/es/dashboard/finances/clients');

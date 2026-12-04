@@ -80,16 +80,12 @@ export function CreateAccountModal() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button
-                    className="relative overflow-hidden bg-secondary/40 text-secondary-foreground hover:bg-secondary/30 hover:border-secondary/30 hover:text-accent dark:hover:text-secondary-foreground shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-xl cursor-pointer w-full sm:w-auto justify-center"
-                >
-                    <div className="flex items-center justify-center gap-2 relative z-10 tracking-wide text-sm font-medium">
-                        <Plus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
-                        <span>{t('newAccount')}</span>
-                    </div>
+                <Button className="btn-shimmer h-10 px-5 rounded-full w-full sm:w-auto justify-center">
+                    <Plus className="w-4 h-4" />
+                    <span>{t('newAccount')}</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md bg-card border-border text-foreground">
+            <DialogContent className="sm:max-w-md glass-float border-[var(--cb-rim)] text-foreground">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-foreground font-semibold">
                         <Landmark className="w-5 h-5 text-primary" />

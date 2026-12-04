@@ -220,17 +220,17 @@ export function ClientInvoicesTable({ invoices, clientName }: ClientInvoicesTabl
                         <span
                           className={cn(
                             "w-1.5 h-1.5 rounded-full shrink-0",
-                            isPaid && "bg-secondary/40 dark:bg-foreground/90",
+                            isPaid && "bg-emerald-500",
                             isPending && "border border-neutral-500 bg-transparent dark:border-zinc-500",
-                            isOverdue && "bg-neutral-700 dark:bg-zinc-400"
+                            isOverdue && "bg-destructive"
                           )}
                         />
-                        <span>{invoice.status}</span>
+                        <span>{isPaid ? 'Cobrada' : isOverdue ? 'Vencida' : 'Pendiente'}</span>
                       </span>
                     </TableCell>
 
                     {/* Monto */}
-                    <TableCell className="py-3.5 pr-4 sm:pr-6 text-right font-mono tabular-nums font-semibold text-xs sm:text-sm text-secondary/40 dark:text-foreground/90 whitespace-nowrap">
+                    <TableCell className="py-3.5 pr-4 sm:pr-6 text-right font-mono tabular-nums font-semibold text-xs sm:text-sm text-foreground whitespace-nowrap">
                       {formatCurrency(invoice.amount, invoice.currency)}
                     </TableCell>
 

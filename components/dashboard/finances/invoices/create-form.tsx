@@ -647,7 +647,7 @@ export function CreateInvoiceForm({
               </div>
               <div className="flex justify-between pt-2 border-t border-border">
                 <span className="font-medium text-sm font-sans text-foreground">Total:</span>
-                <span className="font-bold text-base text-foreground">{formatCurrency(total)}</span>
+                <span className="font-semibold text-base text-foreground">{formatCurrency(total)}</span>
               </div>
             </div>
           </div>

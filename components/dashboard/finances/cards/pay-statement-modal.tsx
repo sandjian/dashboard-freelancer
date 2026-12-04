@@ -125,7 +125,7 @@ export function PayStatementModal({
                             )}
                             <div className="flex justify-between items-center pt-1.5 border-t border-border/60 text-sm font-semibold">
                                 <span className="text-foreground">Saldo a cancelar:</span>
-                                <span className="text-amber-500 dark:text-amber-400 text-base font-bold">
+                                <span className="text-amber-500 dark:text-amber-400 text-base font-semibold">
                                     {formatCurrency(remainingToPay)}
                                 </span>
                             </div>
@@ -181,10 +181,10 @@ export function PayStatementModal({
                                     setAmountToPay(isNaN(val) ? 0 : val);
                                     if (mode !== 'partial') setMode('partial');
                                 }}
-                                className="h-11 text-lg font-bold font-mono pr-14 bg-background/50 border-border focus-visible:ring-1 focus-visible:ring-emerald-500"
+                                className="h-11 text-lg font-semibold font-mono pr-14 bg-background/50 border-border focus-visible:ring-1 focus-visible:ring-emerald-500"
                                 placeholder="0.00"
                             />
-                            <div className="absolute right-3.5 top-3 text-xs font-mono text-muted-foreground font-bold pointer-events-none">
+                            <div className="absolute right-3.5 top-3 text-xs font-mono text-muted-foreground font-semibold pointer-events-none">
                                 ARS
                             </div>
                         </div>

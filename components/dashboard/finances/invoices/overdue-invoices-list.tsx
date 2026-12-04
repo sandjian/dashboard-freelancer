@@ -34,7 +34,7 @@ export function OverdueInvoicesList({ items }: { items: OverdueInvoiceItem[] }) 
                             <span className="text-xs font-medium text-foreground truncate max-w-[120px]" title={item.client_name}>
                                 {item.client_name}
                             </span>
-                            <span className="text-xs font-bold font-mono text-muted-foreground">{formatCurrency(item.amount)}</span>
+                            <span className="text-xs font-semibold font-mono text-muted-foreground">{formatCurrency(item.amount)}</span>
                         </div>
 
                         <div className="flex justify-between items-center mt-1">
@@ -63,7 +63,7 @@ export function OverdueInvoicesList({ items }: { items: OverdueInvoiceItem[] }) 
                             <div className="h-12 w-12 rounded-full bg-destructive/10 flex items-center justify-center mb-3 text-destructive border border-destructive/20">
                                 <AlertTriangle className="h-6 w-6" />
                             </div>
-                            <h3 className="text-lg font-bold font-mono text-foreground">{formatCurrency(item.amount)}</h3>
+                            <h3 className="text-lg font-semibold font-mono text-foreground">{formatCurrency(item.amount)}</h3>
                             <p className="text-sm text-muted-foreground font-medium">{t('overdueInvoice')}</p>
                         </div>
 

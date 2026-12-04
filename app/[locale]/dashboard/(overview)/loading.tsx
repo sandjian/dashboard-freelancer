@@ -1,5 +1,5 @@
 import {
-  TranslucentImpactCardsGridSkeleton,
+  OverviewKpisSkeleton,
   CashFlowChartSkeleton,
   RecentActivitySkeleton,
   OperationalFocusSkeleton,
@@ -8,12 +8,14 @@ import { DashboardHeroHeaderSkeleton } from "@/components/dashboard/overview/das
 
 export default function Loading() {
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 min-h-screen text-foreground">
-      {/* 1. Hero Header Skeleton */}
-      <DashboardHeroHeaderSkeleton />
-
-      {/* 2. Top KPIs Skeleton */}
-      <TranslucentImpactCardsGridSkeleton count={4} />
+    <div className="w-full space-y-6 sm:space-y-8 text-foreground">
+      {/* 1. Unified Hero Banner Skeleton (Header + Top KPIs) */}
+      <div className="rounded-[var(--radius)] p-4 sm:p-6 md:p-8 lg:p-10 shadow-sm border border-border bg-card relative overflow-hidden">
+        <DashboardHeroHeaderSkeleton />
+        <div className="pt-6 sm:pt-8">
+          <OverviewKpisSkeleton />
+        </div>
+      </div>
 
       {/* 3. Main Operational Layout Skeleton */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">

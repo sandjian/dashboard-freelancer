@@ -73,7 +73,7 @@ export function CardsSpendingChart({ data }: CardsSpendingChartProps) {
                                                 <div className="text-xs font-semibold text-foreground mb-1">
                                                     {payload[0].name}
                                                 </div>
-                                                <div className="text-sm font-mono font-bold text-foreground">
+                                                <div className="text-sm font-mono font-semibold text-foreground">
                                                     {formatCurrency(Number(payload[0].value))}
                                                 </div>
                                             </div>

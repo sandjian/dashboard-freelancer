@@ -1,27 +1,28 @@
 import { requireUser } from '@/lib/auth-guard';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import {
   fetchExpenseStats,
+  fetchInvoiceStats,
   fetchVendors,
   fetchExpenseCategories,
   fetchCards,
-  fetchCardPaymentsDueForMonth,
-  fetchPendingRecurringExpensesCount,
+  fetchMonthlyExpenseHistory,
 } from '@/lib/data';
 import Search from '@/components/ui/search';
-import { Button } from '@/components/ui/button';
 import { ExpensesTable } from '@/components/dashboard/finances/expenses/expenses-table';
 import { CreateExpenseDialog } from '@/components/dashboard/finances/expenses/create-expense-dialog';
 import { Suspense } from 'react';
-import { ExpensesTableSkeleton } from '@/components/dashboard/skeletons';
-import { DateNavigator } from '@/components/dashboard/month-year-selector';
-import { TranslucentImpactCard } from '@/components/dashboard/finances/invoices/translucent-impact-card';
-import { BanknoteIcon, RepeatIcon, ClockIcon, BarChart3, Sparkles } from 'lucide-react';
+import { ExpensesTableSkeleton, SidePanelSkeleton } from '@/components/dashboard/skeletons';
+import {
+  BanknoteIcon,
+  RepeatIcon,
+  ClockIcon,
+  BarChart3,
+  PiggyBank,
+} from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { ExpenseStatusButtons } from '@/components/dashboard/finances/expenses/status-filter';
-import { CheckRecurrenceButton } from '@/components/dashboard/finances/expenses/recurrence-check-button';
 import { SideInsightsPanel } from '@/components/dashboard/finances/expenses/side-panel';
-import { fetchMonthlyExpenseHistory } from '@/lib/data';
 import { ExpensesHistoryChart, HistoryData } from '@/components/dashboard/finances/expenses/expenses-history-chart';
 import { ensureMonthlyRecurrences } from '@/lib/actions';
 
@@ -29,13 +30,10 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   searchParams?: Promise<{
-    year?: string;
-    month?: string;
     query?: string;
     page?: string;
     categoryId?: string;
     status?: string;
-    groupCards?: string;
     cardId?: string;
     action?: string;
     concept?: string;
@@ -43,12 +41,13 @@ export default async function ExpensesPage({
     category_id?: string;
   }>;
 }) {
-  const user = await requireUser();
+  await requireUser();
 
   const resolvedSearchParams = await searchParams;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
 
-  const year = Number(resolvedSearchParams?.year) || new Date().getFullYear();
-  const month = Number(resolvedSearchParams?.month) || new Date().getMonth() + 1;
   const query = resolvedSearchParams?.query || '';
   const currentPage = Number(resolvedSearchParams?.page) || 1;
   const categoryId = resolvedSearchParams?.categoryId || null;
@@ -57,47 +56,47 @@ export default async function ExpensesPage({
 
   await ensureMonthlyRecurrences(year, month);
 
-  const results = await Promise.all([
-    fetchExpenseStats(year, month),
-    fetchCardPaymentsDueForMonth(year, month),
-    fetchVendors(),
-    fetchExpenseCategories(),
-    fetchCards(),
-    fetchPendingRecurringExpensesCount(),
-    fetchMonthlyExpenseHistory(12), // Last 12 months
-    getTranslations('Expenses'),
-  ]);
-
   const [
     expenseStats,
-    cardPaymentsDue,
+    invoiceStats,
     vendors,
     categories,
     cards,
-    pendingRecurrencesCount,
     historyData,
     t,
-  ] = results;
+    locale,
+  ] = await Promise.all([
+    fetchExpenseStats(year, month),
+    fetchInvoiceStats(year, month),
+    fetchVendors(),
+    fetchExpenseCategories(),
+    fetchCards(),
+    fetchMonthlyExpenseHistory(12),
+    getTranslations('Expenses'),
+    getLocale(),
+  ]);
 
+  const isEs = locale === 'es';
   const totalAmount = expenseStats.totalAmount || 1;
-  const recurringPercentage = (expenseStats.recurringAmount / totalAmount) * 100;
+  const recurringPercentage = Math.round((expenseStats.recurringAmount / totalAmount) * 100);
+
+  const monthlyIncome = invoiceStats.facturadoAmount;
+  const netSavings = monthlyIncome - expenseStats.totalAmount;
+  const savingsRate =
+    monthlyIncome > 0
+      ? Math.round((netSavings / monthlyIncome) * 100)
+      : 0;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 min-h-screen text-foreground">
-
-      {/* 1. Hero Banner with tweakcn aesthetics (Header + KPIs unified container) */}
+    <div className="w-full space-y-6 sm:space-y-8 text-foreground">
+      {/* 1. Unified Hero Banner (Title + Large History Chart Quadrant + 4 KPIs Quadrant) */}
       <div className="rounded-[var(--radius)] p-4 sm:p-6 md:p-8 lg:p-10 shadow-sm border border-border bg-card relative overflow-hidden">
-        {/* Subtle background glow effect */}
         <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary/5 blur-3xl" />
 
-        {/* Banner Top Bar: Title & Controls */}
-        <div className="flex flex-col xl:flex-row gap-6 items-start xl:items-center justify-between pb-6 border-b border-border relative z-10">
-          <div className="space-y-1.5 w-full xl:w-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-secondary/40 dark:bg-secondary/20 text-secondary-foreground mb-1 border border-border">
-              <Sparkles className="w-3.5 h-3.5 text-accent dark:text-secondary-foreground" />
-              <span>{t('badge')}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground/80 font-sans">
+        {/* Banner Top Bar: Title & Primary CTA (no badge, no month selector) */}
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between pb-6 border-b border-border relative z-10">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground font-sans">
               {t('heroTitle')}
             </h1>
             <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
@@ -105,73 +104,148 @@ export default async function ExpensesPage({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full xl:w-auto">
-            {/* Custom styled DateNavigator */}
-            <div className="bg-muted/40 border border-border rounded-xl p-1 text-foreground flex justify-center">
-              <DateNavigator className="bg-transparent border-0 shadow-none text-foreground [&_button]:text-foreground [&_button]:hover:bg-muted [&_span]:text-foreground" />
-            </div>
-
-            <CreateExpenseDialog
-              vendors={vendors}
-              categories={categories}
-              cards={cards}
-              defaultOpen={resolvedSearchParams?.action === 'create'}
-              initialValues={{
-                concept: resolvedSearchParams?.concept || '',
-                category_id: (() => {
-                  // Intelligent Category Matching Logic
-                  if (resolvedSearchParams?.category_id) return resolvedSearchParams.category_id;
-                  if (resolvedSearchParams?.categoryName) {
-                    const searchName = resolvedSearchParams.categoryName.toLowerCase();
-                    const found = categories.find(c => c.name.toLowerCase() === searchName)
-                      || categories.find(c => c.name.toLowerCase().includes(searchName));
-                    if (found) return found.id.toString();
-                  }
-                  return undefined;
-                })(),
-                amount: ''
-              }}
-            />
-          </div>
+          <CreateExpenseDialog
+            vendors={vendors}
+            categories={categories}
+            cards={cards}
+            defaultOpen={resolvedSearchParams?.action === 'create'}
+            initialValues={{
+              concept: resolvedSearchParams?.concept || '',
+              category_id: (() => {
+                if (resolvedSearchParams?.category_id) return resolvedSearchParams.category_id;
+                if (resolvedSearchParams?.categoryName) {
+                  const searchName = resolvedSearchParams.categoryName.toLowerCase();
+                  const found =
+                    categories.find((c) => c.name.toLowerCase() === searchName) ||
+                    categories.find((c) => c.name.toLowerCase().includes(searchName));
+                  if (found) return found.id.toString();
+                }
+                return undefined;
+              })(),
+              amount: '',
+            }}
+          />
         </div>
 
-        {/* Banner Metric Cards: 1 column on < lg, 3 columns on lg+ */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 pt-6 sm:pt-8 relative z-10">
-          {/* KPI 1: Gasto Total */}
-          <TranslucentImpactCard
-            title={t('totalExpense')}
-            value={formatCurrency(expenseStats.totalAmount)}
-            subtitle={t('personalVsBusiness', { personal: formatCurrency(expenseStats.personalAmount), business: formatCurrency(expenseStats.businessAmount) })}
-            icon={BanknoteIcon}
-            trend={month === new Date().getMonth() + 1 ? t('currentMonth') : t('queriedPeriod')}
-          />
+        {/* Hero Split: Larger History Chart Quadrant + 2x2 KPIs Quadrant */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-6 sm:pt-8 relative z-10 items-stretch">
+          {/* Left Larger Quadrant: Historial de gastos */}
+          <div className="lg:col-span-7 rounded-[20px] border border-border bg-[var(--cb-glass-2)]/70 p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-secondary/40 dark:bg-foreground/90 text-secondary-foreground dark:text-background">
+                  <BarChart3 className="w-4 h-4" />
+                </div>
+                <h2 className="text-xs sm:text-sm font-semibold text-foreground tracking-tight">
+                  {t('expenseHistoryTitle')}
+                </h2>
+              </div>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {isEs ? 'Últimos 12 meses' : 'Last 12 months'}
+              </span>
+            </div>
 
-          {/* KPI 2: Piso Fijo Mensual */}
-          <TranslucentImpactCard
-            title={t('monthlyFixedFloor')}
-            value={formatCurrency(expenseStats.recurringAmount)}
-            subtitle={t('fixedCostPercentage', { percentage: Math.round(recurringPercentage || 0) })}
-            icon={RepeatIcon}
-            trend={t('recurring')}
-          />
+            <div className="h-[220px] sm:h-[250px] w-full">
+              <ExpensesHistoryChart data={historyData as unknown as HistoryData[]} />
+            </div>
+          </div>
 
-          {/* KPI 3: Pendiente de Pago */}
-          <TranslucentImpactCard
-            title={t('pendingPayment')}
-            value={formatCurrency(expenseStats.pendingAmount)}
-            subtitle={t('pendingOutflows', { count: expenseStats.pendingCount })}
-            icon={ClockIcon}
-            trend={expenseStats.pendingAmount > 0 ? t('dueSoon') : t('upToDate')}
-          />
+          {/* Right Quadrant: 4 KPIs (Gastos, Fijo mensual, Pendiente de pago, Tasa de ahorro) */}
+          <div className="lg:col-span-5 rounded-[20px] border border-border bg-[var(--cb-glass)]/45 p-3 sm:p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 h-full">
+              {/* KPI 1: Gastos */}
+              <div className="rounded-[18px] p-4 bg-[var(--cb-pill)] text-[var(--cb-on-pill)] dark:bg-white/14 dark:text-zinc-50 dark:border dark:border-white/20 shadow-sm flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium opacity-85">
+                    {isEs ? 'Gastos' : 'Expenses'}
+                  </span>
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-white/15">
+                    <BanknoteIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight leading-none">
+                    {formatCurrency(expenseStats.totalAmount)}
+                  </p>
+                  <p className="text-[11px] opacity-75 mt-1.5 truncate">
+                    {t('personalVsBusiness', {
+                      personal: formatCurrency(expenseStats.personalAmount),
+                      business: formatCurrency(expenseStats.businessAmount),
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              {/* KPI 2: Fijo mensual */}
+              <div className="rounded-[18px] p-4 glass-pane flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {isEs ? 'Fijo mensual' : 'Monthly fixed'}
+                  </span>
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-[var(--cb-well)] text-foreground">
+                    <RepeatIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight text-foreground leading-none">
+                    {formatCurrency(expenseStats.recurringAmount)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1.5">
+                    {t('fixedCostPercentage', { percentage: recurringPercentage || 0 })}
+                  </p>
+                </div>
+              </div>
+
+              {/* KPI 3: Pendiente de pago */}
+              <div className="rounded-[18px] p-4 glass-pane flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {isEs ? 'Pendiente de pago' : 'Pending payment'}
+                  </span>
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-[var(--cb-well)] text-foreground">
+                    <ClockIcon className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight text-foreground leading-none">
+                    {formatCurrency(expenseStats.pendingAmount)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1.5">
+                    {t('pendingOutflows', { count: expenseStats.pendingCount })}
+                  </p>
+                </div>
+              </div>
+
+              {/* KPI 4: Tasa de ahorro */}
+              <div className="rounded-[18px] p-4 glass-pane flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {isEs ? 'Tasa de ahorro' : 'Savings rate'}
+                  </span>
+                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-[var(--cb-well)] text-foreground">
+                    <PiggyBank className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+                <div>
+                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight text-foreground leading-none">
+                    {savingsRate}%
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1.5 truncate">
+                    {isEs
+                      ? `Ahorro neto: ${formatCurrency(netSavings)}`
+                      : `Net savings: ${formatCurrency(netSavings)}`}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 3. Main Content Grid (3+1 Layout) */}
+      {/* 2. Main Content Grid (3+1 Layout) */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-
-        {/* Left Column: Unified Data Canvas & Chart (Spans 3 cols) */}
+        {/* Left Column: Unified Data Canvas */}
         <div className="xl:col-span-3 space-y-6">
-          {/* Unified Data Canvas (Toolbar + Table + Pagination in a Single Block) */}
           <div className="rounded-[var(--radius)] bg-card border border-border shadow-sm overflow-hidden">
             {/* Integrated Header Toolbar */}
             <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 p-3.5 sm:p-5 border-b border-border bg-muted/20">
@@ -185,7 +259,7 @@ export default async function ExpensesPage({
 
             {/* Table Area inside Canvas */}
             <div className="min-h-[500px] flex flex-col">
-              <Suspense key={query + currentPage + year + month + categoryId + status} fallback={<ExpensesTableSkeleton />}>
+              <Suspense key={query + currentPage + categoryId + status} fallback={<ExpensesTableSkeleton />}>
                 <ExpensesTable
                   query={query}
                   currentPage={currentPage}
@@ -198,27 +272,14 @@ export default async function ExpensesPage({
               </Suspense>
             </div>
           </div>
-
-          {/* 4. Monthly History Chart */}
-          <div className="rounded-[var(--radius)] bg-card border border-border p-4 sm:p-6 md:p-7 shadow-sm">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="p-2 rounded-xl bg-secondary/40 hover:bg-secondary/30 dark:bg-foreground/90 dark:hover:bg-foreground text-secondary-foreground dark:text-background transition-colors">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs sm:text-sm font-semibold text-foreground tracking-tight">{t('expenseHistoryTitle')}</h3>
-            </div>
-            <div className="h-[280px] sm:h-[340px] md:h-[370px] w-full">
-              <ExpensesHistoryChart data={historyData as unknown as HistoryData[]} />
-            </div>
-          </div>
-
         </div>
 
-        {/* Right Column: Side Insights Panel (Spans 1 col) */}
+        {/* Right Column: Side Insights Panel (Monthly Limit + Category Distribution) */}
         <div className="xl:col-span-1">
-          <SideInsightsPanel year={year} month={month} />
+          <Suspense key={`exp-side-${year}-${month}`} fallback={<SidePanelSkeleton />}>
+            <SideInsightsPanel year={year} month={month} />
+          </Suspense>
         </div>
-
       </div>
     </div>
   );

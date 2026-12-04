@@ -87,7 +87,7 @@ export function EditExpenseForm({
                 placeholder="0.00"
                 defaultValue={expense.amount}
                 className={cn(
-                  "pl-14 h-20 text-4xl font-bold bg-muted/20 border-border rounded-2xl shadow-inner text-center",
+                  "pl-14 h-20 text-4xl font-semibold bg-muted/20 border-border rounded-2xl shadow-inner text-center",
                   "focus:ring-2 focus:ring-primary/20 focus:border-primary/50 text-foreground placeholder:text-muted-foreground/50",
                   "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 )}

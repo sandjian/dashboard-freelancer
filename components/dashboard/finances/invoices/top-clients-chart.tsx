@@ -22,7 +22,7 @@ const CustomTooltip = ({ active, payload, labelText }: TooltipProps<ValueType, N
             <div className="rounded-lg border border-border bg-popover p-3 shadow-xl backdrop-blur-md">
                 <div className="mb-1 text-xs font-medium text-foreground">{payload[0].name}</div>
                 <div className="flex items-baseline gap-2">
-                    <span className="text-sm font-bold text-primary">
+                    <span className="text-sm font-semibold text-primary">
                         {formatCurrency(Number(payload[0].value))}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{labelText || 'Facturado'}</span>

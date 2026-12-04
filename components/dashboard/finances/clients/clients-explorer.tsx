@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  MessageCircle,
   MoreVertical,
   Plus,
   ArrowUpRight,
@@ -288,7 +289,7 @@ export function ClientsExplorer({ clients }: ClientsExplorerProps) {
                       {/* Saldo Pendiente */}
                       <TableCell className="py-3.5 text-right font-mono tabular-nums font-semibold text-xs sm:text-sm whitespace-nowrap">
                         {client.pending_amount + client.overdue_amount > 0 ? (
-                          <span className={isOverdue ? "text-neutral-900 dark:text-zinc-100 font-bold" : "text-muted-foreground"}>
+                          <span className={isOverdue ? "text-neutral-900 dark:text-zinc-100 font-semibold" : "text-muted-foreground"}>
                             {formatCurrency(client.pending_amount + client.overdue_amount)}
                           </span>
                         ) : (
@@ -309,6 +310,29 @@ export function ClientsExplorer({ clients }: ClientsExplorerProps) {
                       {/* Acciones */}
                       <TableCell className="py-3.5 pr-4 sm:pr-6 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {(() => {
+                            const digits = client.phone?.replace(/\D/g, '') || '';
+                            if (!digits) return null;
+                            return (
+                              <Button
+                                asChild
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/12"
+                              >
+                                <a
+                                  href={`https://wa.me/${digits}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Abrir chat en WhatsApp Web"
+                                  aria-label={`WhatsApp ${client.name}`}
+                                >
+                                  <MessageCircle className="w-4 h-4" />
+                                </a>
+                              </Button>
+                            );
+                          })()}
+
                           <Button
                             asChild
                             variant="ghost"

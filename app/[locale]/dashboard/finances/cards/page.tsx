@@ -100,11 +100,7 @@ export default async function CardsPage() {
         {/* Banner Top Bar: Title & Controls */}
         <div className="flex flex-col xl:flex-row gap-6 items-start xl:items-center justify-between pb-6 border-b border-border relative z-10">
           <div className="space-y-1.5 w-full xl:w-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-secondary/40 dark:bg-secondary/20 text-secondary-foreground mb-1 border border-border">
-              <Sparkles className="w-3.5 h-3.5 text-accent dark:text-secondary-foreground" />
-              <span>{t('badge')}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground/80 font-sans">
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground font-sans">
               {t('heroTitle')}
             </h1>
             <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
@@ -115,7 +111,7 @@ export default async function CardsPage() {
           <div className="flex items-center gap-3 w-full xl:w-auto">
             <Button
               asChild
-              className="relative overflow-hidden bg-secondary/40 text-secondary-foreground hover:bg-secondary/30 hover:border-secondary/30 hover:text-accent dark:hover:text-secondary-foreground shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-xl cursor-pointer w-full sm:w-auto justify-center"
+              className="btn-shimmer relative overflow-hidden bg-[var(--cb-pill)] text-[var(--cb-on-pill)] hover:opacity-92 shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-full cursor-pointer w-full sm:w-auto justify-center"
             >
               <Link href="/dashboard/finances/cards/create">
                 <div className="flex items-center justify-center gap-2 relative z-10 tracking-wide text-sm font-medium">
@@ -149,6 +145,7 @@ export default async function CardsPage() {
         {/* KPIs Grid: 1 column on < lg, 3 columns on lg+ */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 pt-6 relative z-10">
           <TranslucentImpactCard
+            tone="coral"
             title={t('dueThisMonth')}
             value={formatCurrency(totalDueThisMonth)}
             subtitle={pendingCount > 0 ? t('cardsPendingCount', { count: pendingCount }) : t('allUpToDate')}
@@ -157,6 +154,7 @@ export default async function CardsPage() {
           />
 
           <TranslucentImpactCard
+            tone="mint"
             title={t('paidThisMonth')}
             value={formatCurrency(totalPaidThisMonth)}
             subtitle={t('paidThisMonthSubtitle')}
@@ -165,6 +163,7 @@ export default async function CardsPage() {
           />
 
           <TranslucentImpactCard
+            tone="sky"
             title={t('statementStatus')}
             value={totalDueThisMonth === 0 ? t('statusUpToDate') : t('statusPending')}
             subtitle={totalDueThisMonth === 0 ? t('noPendingStatements') : t('statementsToPay')}
@@ -181,7 +180,7 @@ export default async function CardsPage() {
         <div className="xl:col-span-5 space-y-6">
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div>
-              <h2 className="text-lg font-bold text-foreground">{t('yourPlastics')}</h2>
+              <h2 className="text-lg font-semibold text-foreground">{t('yourPlastics')}</h2>
               <p className="text-xs text-muted-foreground">{t('yourPlasticsSubtitle')}</p>
             </div>
             <span className="text-xs font-mono text-muted-foreground">

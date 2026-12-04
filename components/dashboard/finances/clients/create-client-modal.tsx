@@ -19,13 +19,9 @@ export function CreateClientModal() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button
-          className="relative overflow-hidden bg-secondary/40 text-secondary-foreground hover:bg-secondary/30 hover:border-secondary/30 hover:text-accent dark:hover:text-secondary-foreground shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-xl cursor-pointer w-full sm:w-auto justify-center"
-        >
-          <div className="flex items-center justify-center gap-2 relative z-10 tracking-wide text-sm font-medium">
-            <UserPlus className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
-            <span>{t('newClient')}</span>
-          </div>
+        <Button className="btn-shimmer h-10 px-5 rounded-full w-full sm:w-auto justify-center">
+          <UserPlus className="w-4 h-4" />
+          <span>{t('newClient')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">

@@ -79,7 +79,7 @@ export function CardStatementsTable({ statements }: { statements: StatementHisto
                                         </Badge>
                                     )}
                                 </TableCell>
-                                <TableCell className="text-right font-mono font-bold text-foreground">
+                                <TableCell className="text-right font-mono font-semibold text-foreground">
                                     <div>{formatCurrency(st.totalAmount)}</div>
                                     {st.status === 'partially_paid' && (
                                         <div className="text-[11px] font-normal text-muted-foreground">

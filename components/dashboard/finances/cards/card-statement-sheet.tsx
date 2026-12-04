@@ -66,7 +66,7 @@ export function CardStatementControl({
                         <div className="text-xs text-muted-foreground">
                             <span>{statement.status === 'partially_paid' ? 'Saldo pendiente' : 'Resumen a pagar'}</span>
                         </div>
-                        <div className="text-lg font-bold font-mono text-foreground">
+                        <div className="text-lg font-semibold font-mono text-foreground">
                             {formatCurrency(statement.status === 'partially_paid' ? remainingAmount : statement.totalAmount)}
                         </div>
                         {statement.status === 'partially_paid' && (
@@ -159,7 +159,7 @@ export function CardStatementControl({
                                         placeholder="0.00"
                                         required
                                         autoFocus
-                                        className="text-xl font-bold font-mono h-12"
+                                        className="text-xl font-semibold font-mono h-12"
                                     />
                                 </div>
 

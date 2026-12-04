@@ -525,7 +525,7 @@ export function EditInvoiceForm({
             <div className="space-y-2 text-right text-xs">
               <div className="flex justify-between"><span className="text-muted-foreground">Subtotal:</span><span className="text-foreground">{formatCurrency(subtotal)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Descuento ({discount}%):</span><span className="text-destructive">-{formatCurrency(subtotal * (discount / 100))}</span></div>
-              <div className="flex justify-between pt-2 border-t border-border"><span className="font-medium text-sm text-foreground">Total:</span><span className="font-bold text-sm text-foreground">{formatCurrency(total)}</span></div>
+              <div className="flex justify-between pt-2 border-t border-border"><span className="font-medium text-sm text-foreground">Total:</span><span className="font-semibold text-sm text-foreground">{formatCurrency(total)}</span></div>
             </div>
           </div>
 

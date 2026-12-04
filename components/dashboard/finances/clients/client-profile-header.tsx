@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ClientWithStats } from "@/lib/definitions";
 import { formatCurrency } from "@/lib/utils";
-import { Building2, Mail, Phone, ArrowLeft, Plus, Pencil, Sparkles, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+import { Building2, Mail, MessageCircle, Phone, ArrowLeft, Plus, Pencil } from "lucide-react";
 import Link from "next/link";
 import { EditClientModal } from "./edit-client-modal";
 import {
@@ -30,6 +30,8 @@ export function ClientProfileHeader({ client }: { client: ClientWithStats }) {
     const isOverdue = (client.overdue_amount || 0) > 0 || (client.overdue_invoices || 0) > 0;
     const hasPending = (client.pending_amount || 0) > 0 || (client.pending_invoices || 0) > 0;
     const isPaid = !isOverdue && !hasPending;
+    const phoneDigits = client.phone?.replace(/\D/g, "") || "";
+    const whatsappUrl = phoneDigits ? `https://wa.me/${phoneDigits}` : null;
 
     return (
         <div className="space-y-4">
@@ -72,13 +74,8 @@ export function ClientProfileHeader({ client }: { client: ClientWithStats }) {
                         </Avatar>
 
                         <div className="space-y-1.5 min-w-0">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase bg-secondary/40 dark:bg-secondary/20 text-secondary-foreground mb-1 border border-border">
-                                <Sparkles className="w-3.5 h-3.5 text-accent dark:text-secondary-foreground" />
-                                <span>{t('clientFile')}</span>
-                            </div>
-
                             <div className="flex flex-wrap items-center gap-3">
-                                <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground/80 font-sans truncate">
+                                <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground font-sans truncate">
                                     {client.name}
                                 </h1>
 
@@ -132,13 +129,27 @@ export function ClientProfileHeader({ client }: { client: ClientWithStats }) {
                                 )}
 
                                 {client.phone && (
-                                    <a
-                                        href={`tel:${client.phone}`}
-                                        className="flex items-center gap-1.5 hover:text-foreground transition-colors"
-                                    >
-                                        <Phone className="w-3.5 h-3.5 shrink-0" />
-                                        <span>{client.phone}</span>
-                                    </a>
+                                    <div className="flex items-center gap-2">
+                                        <a
+                                            href={`tel:${client.phone}`}
+                                            className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+                                        >
+                                            <Phone className="w-3.5 h-3.5 shrink-0" />
+                                            <span>{client.phone}</span>
+                                        </a>
+                                        {whatsappUrl && (
+                                            <a
+                                                href={whatsappUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 px-2 py-0.5 text-[11px] font-semibold hover:bg-emerald-500/20 transition-colors"
+                                                title="Abrir chat en WhatsApp Web"
+                                            >
+                                                <MessageCircle className="w-3 h-3" />
+                                                <span>WhatsApp</span>
+                                            </a>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -178,13 +189,11 @@ export function ClientProfileHeader({ client }: { client: ClientWithStats }) {
 
                         <Button
                             asChild
-                            className="relative overflow-hidden bg-secondary/40 text-secondary-foreground hover:bg-secondary/30 hover:border-secondary/30 hover:text-accent dark:hover:text-secondary-foreground shadow-sm font-semibold transition-all duration-300 group h-10 px-5 rounded-xl cursor-pointer w-full sm:w-auto justify-center"
+                            className="btn-shimmer h-10 px-5 rounded-full w-full sm:w-auto justify-center"
                         >
                             <Link href={`/dashboard/finances/invoices/create?client_id=${client.id}`}>
-                                <div className="flex items-center justify-center gap-2 relative z-10 tracking-wide text-sm font-medium">
-                                    <Plus className="w-4 h-4 transition-transform duration-300 group-hover:rotate-90" />
-                                    <span>{t('newInvoice')}</span>
-                                </div>
+                                <Plus className="w-4 h-4" />
+                                <span>{t('newInvoice')}</span>
                             </Link>
                         </Button>
                     </div>

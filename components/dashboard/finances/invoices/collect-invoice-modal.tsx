@@ -105,7 +105,7 @@ export function CollectInvoiceModal({
                         </div>
                         <div className="flex justify-between items-baseline pt-1">
                             <span className="text-xs text-muted-foreground">Total a ingresar:</span>
-                            <span className="text-xl font-bold font-mono text-emerald-500">
+                            <span className="text-xl font-semibold font-mono text-emerald-500">
                                 {currency === 'USD'
                                     ? `US$ ${amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`
                                     : formatCurrency(amount)}
@@ -141,7 +141,7 @@ export function CollectInvoiceModal({
                     {selectedAccount && newProjectedBalance !== null && (
                         <div className="text-xs text-muted-foreground p-2.5 bg-background rounded-md border border-border/60 flex items-center justify-between">
                             <span>Nuevo saldo resultante en {selectedAccount.name}:</span>
-                            <span className="font-mono font-bold text-foreground">
+                            <span className="font-mono font-semibold text-foreground">
                                 {currency === 'USD'
                                     ? `US$ ${newProjectedBalance.toLocaleString('es-AR', { minimumFractionDigits: 2 })}`
                                     : formatCurrency(newProjectedBalance)}

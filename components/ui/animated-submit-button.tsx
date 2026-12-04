@@ -57,7 +57,7 @@ export const AnimatedSubmitButton = ({ className, children, ...props }: ButtonPr
             layoutId="button"
             ref={scope}
             className={cn(
-                "flex min-w-[120px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-8 py-5 font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-300 hover:bg-primary/80 h-[56px] text-sm dark:bg-primary/80 dark:hover:bg-primary/90 dark:shadow-primary/10",
+                "btn-shimmer flex min-w-[140px] cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--cb-pill)] px-7 py-3.5 font-semibold text-[var(--cb-on-pill)] dark:bg-white/14 dark:text-zinc-50 dark:border dark:border-white/20 dark:hover:bg-white/22 shadow-md transition-all duration-300 hover:opacity-92 h-[48px] text-sm",
                 "disabled:opacity-50 disabled:cursor-not-allowed",
                 className,
             )}
@@ -65,7 +65,7 @@ export const AnimatedSubmitButton = ({ className, children, ...props }: ButtonPr
             type="submit"
             disabled={pending || props.disabled}
         >
-            <motion.div layout className="flex items-center gap-2">
+            <motion.div layout className="flex items-center gap-2 relative z-10">
                 <Loader />
                 <motion.span layout>{children}</motion.span>
             </motion.div>
@@ -102,12 +102,10 @@ const Loader = () => {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="loader text-primary-foreground"
+            className="loader text-current"
         >
             <path stroke="none" d="M0 0h24v24H0z" fill="none" />
             <path d="M12 3a9 9 0 1 0 9 9" />
         </motion.svg>
     );
 };
-
-

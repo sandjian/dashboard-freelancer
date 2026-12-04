@@ -56,7 +56,7 @@ export function InvoiceSidePanel({
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-xs font-bold text-foreground">{formatCurrency(inv.amount)}</p>
+                                    <p className="text-xs font-semibold text-foreground">{formatCurrency(inv.amount)}</p>
                                     <Badge variant="outline" className={
                                         inv.status === 'facturado' ? 'text-emerald-500 border-emerald-500/30 bg-emerald-500/10' :
                                             inv.status === 'pendiente' ? 'text-amber-500 border-amber-500/30 bg-amber-500/10' :
@@ -84,7 +84,7 @@ export function InvoiceSidePanel({
                         overdue.map((inv) => (
                             <div key={inv.id} className="p-3 flex items-center justify-between hover:bg-muted/50 transition-colors">
                                 <div className="flex items-center gap-3">
-                                    <div className="h-8 w-8 rounded-full bg-muted/40 flex items-center justify-center border border-destructive/20 text-destructive text-xs font-bold">
+                                    <div className="h-8 w-8 rounded-full bg-muted/40 flex items-center justify-center border border-destructive/20 text-destructive text-xs font-semibold">
                                         !
                                     </div>
                                     <div>
@@ -93,7 +93,7 @@ export function InvoiceSidePanel({
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className="text-xs font-bold text-foreground">{formatCurrency(inv.amount)}</p>
+                                    <p className="text-xs font-semibold text-foreground">{formatCurrency(inv.amount)}</p>
                                 </div>
                             </div>
                         ))

@@ -1,5 +1,6 @@
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { auth } from "@/auth";
+import { fetchUserSettings } from "@/lib/data";
 import { sql } from "@vercel/postgres";
 import { redirect } from "next/navigation";
 
@@ -40,8 +41,16 @@ export default async function Layout({
     console.error("Error verifying onboarding status in layout:", err);
   }
 
+  const userSettings = await fetchUserSettings(session.user.id);
+
   return (
-    <DashboardShell user={session?.user}>
+    <DashboardShell
+      user={{
+        name: userSettings?.name ?? session.user.name,
+        email: userSettings?.email ?? session.user.email,
+        image: userSettings?.image_url ?? session.user.image,
+      }}
+    >
       {children}
     </DashboardShell>
   );

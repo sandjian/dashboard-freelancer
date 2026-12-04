@@ -6,7 +6,7 @@ import { CashFlowChartWrapper } from "@/components/dashboard/overview/cashflow-c
 import { RecentActivityWrapper } from "@/components/dashboard/overview/recent-activity-wrapper";
 import { OperationalFocusWrapper } from "@/components/dashboard/overview/operational-focus-wrapper";
 import {
-  TranslucentImpactCardsGridSkeleton,
+  OverviewKpisSkeleton,
   CashFlowChartSkeleton,
   RecentActivitySkeleton,
   OperationalFocusSkeleton,
@@ -30,16 +30,21 @@ export default async function Page({
   const month = Number(resolvedParams?.month) || currentMonth;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 sm:space-y-8 min-h-screen text-foreground">
-      {/* 1. Hero Header & Quick Registration Actions */}
-      <Suspense fallback={<DashboardHeroHeaderSkeleton />}>
-        <DashboardHeroWrapper />
-      </Suspense>
+    <div className="w-full space-y-6 sm:space-y-8 text-foreground">
+      {/* 1. Unified Hero Banner: Title, Quick Actions & Top KPIs */}
+      <div className="rounded-[var(--radius)] p-4 sm:p-6 md:p-8 lg:p-10 shadow-sm border border-border bg-card relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary/5 blur-3xl" />
 
-      {/* 2. Top KPIs: 4 Compact TranslucentImpactCards */}
-      <Suspense key={`${year}-${month}`} fallback={<TranslucentImpactCardsGridSkeleton count={4} />}>
-        <OverviewKpisWrapper year={year} month={month} />
-      </Suspense>
+        <Suspense fallback={<DashboardHeroHeaderSkeleton />}>
+          <DashboardHeroWrapper />
+        </Suspense>
+
+        <div className="pt-6 sm:pt-8 relative z-10">
+          <Suspense key={`${year}-${month}`} fallback={<OverviewKpisSkeleton />}>
+            <OverviewKpisWrapper year={year} month={month} />
+          </Suspense>
+        </div>
+      </div>
 
       {/* 3. Main Operational Layout (68% / 32%) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 sm:gap-8 items-start">
@@ -57,7 +62,7 @@ export default async function Page({
         {/* Columna Lateral (~32%): Panel de Foco Operativo */}
         <div className="xl:col-span-4 space-y-6">
           <Suspense fallback={<OperationalFocusSkeleton />}>
-            <OperationalFocusWrapper />
+            <OperationalFocusWrapper year={year} month={month} />
           </Suspense>
         </div>
       </div>
