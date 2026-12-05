@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import {
   fetchGlobalInvoiceKpis,
+  fetchInvoiceStats,
   fetchMonthlyIncomeHistory,
   fetchBankAccounts,
 } from '@/lib/data';
@@ -13,6 +14,7 @@ import { InvoicesTable } from '@/components/dashboard/finances/invoices/invoices
 import { InvoicesTableSkeleton, SidePanelSkeleton } from '@/components/dashboard/skeletons';
 import { StatusButtons } from '@/components/dashboard/finances/invoices/status-filter';
 import { InvoicesHistoryChart, type InvoiceHistoryData } from '@/components/dashboard/finances/invoices/invoices-history-chart';
+import { InvoiceKpiCarousel } from '@/components/dashboard/finances/invoices/invoice-kpi-carousel';
 import { InvoicesSidePanel } from '@/components/dashboard/finances/invoices/side-panel';
 import { formatCurrency } from '@/lib/utils';
 import {
@@ -42,8 +44,14 @@ export default async function InvoicesPage({
   const currentPage = Number(resolvedSearchParams?.page) || 1;
   const status = resolvedSearchParams?.status || '';
 
-  const [kpis, incomeHistory, bankAccounts, t, locale] = await Promise.all([
+  const prevDate = new Date(year, month - 2, 1);
+  const prevYear = prevDate.getFullYear();
+  const prevMonth = prevDate.getMonth() + 1;
+
+  const [kpis, currSummary, prevSummary, incomeHistory, bankAccounts, t, locale] = await Promise.all([
     fetchGlobalInvoiceKpis(),
+    fetchInvoiceStats(year, month),
+    fetchInvoiceStats(prevYear, prevMonth),
     fetchMonthlyIncomeHistory(12),
     fetchBankAccounts(),
     getTranslations('Invoices'),
@@ -51,6 +59,34 @@ export default async function InvoicesPage({
   ]);
 
   const isEs = locale === 'es';
+
+  const historyList = (incomeHistory as unknown as InvoiceHistoryData[]) || [];
+  const currMonthData = historyList[historyList.length - 1] ?? { name: isEs ? 'Mes actual' : 'Current month', month_num: month, value: 0 };
+  const prevMonthData = historyList[historyList.length - 2] ?? { name: isEs ? 'Mes anterior' : 'Previous month', month_num: prevMonth, value: 0 };
+
+  const incomeSlides = [
+    {
+      monthLabel: prevMonthData.name,
+      value: formatCurrency(prevMonthData.value || 0),
+    },
+    {
+      monthLabel: currMonthData.name,
+      value: formatCurrency(currMonthData.value || 0),
+    },
+  ];
+
+  const issuedSlides = [
+    {
+      monthLabel: prevMonthData.name,
+      value: String(prevSummary?.totalCount ?? 0),
+      subtitle: isEs ? 'emitidas' : 'issued',
+    },
+    {
+      monthLabel: currMonthData.name,
+      value: String(currSummary?.totalCount ?? 0),
+      subtitle: isEs ? 'emitidas' : 'issued',
+    },
+  ];
 
   return (
     <div className="w-full space-y-6 sm:space-y-8 text-foreground">
@@ -106,28 +142,14 @@ export default async function InvoicesPage({
           {/* Right Quadrant: 4 KPIs (Ingresos, Por cobrar, Vencidas, Facturas emitidas) */}
           <div className="lg:col-span-5 rounded-[20px] border border-border bg-[var(--cb-glass)]/45 p-3 sm:p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 h-full">
-              {/* KPI 1: Ingresos */}
-              <Link
+              {/* KPI 1: Ingresos (Carousel mes anterior y actual) */}
+              <InvoiceKpiCarousel
+                title={isEs ? 'Ingresos' : 'Income'}
                 href="/dashboard/finances/invoices?status=facturado"
-                className="rounded-[18px] p-4 bg-[var(--cb-pill)] text-[var(--cb-on-pill)] dark:bg-white/14 dark:text-zinc-50 dark:border dark:border-white/20 shadow-sm flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium opacity-85">
-                    {isEs ? 'Ingresos' : 'Income'}
-                  </span>
-                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-white/15">
-                    <TrendingUp className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight leading-none">
-                    {formatCurrency(kpis.facturadoAmount)}
-                  </p>
-                  <p className="text-[11px] opacity-75 mt-1.5">
-                    {t('invoicesCollected', { count: kpis.facturadoCount })}
-                  </p>
-                </div>
-              </Link>
+                icon="trending"
+                variant="primary"
+                slides={incomeSlides}
+              />
 
               {/* KPI 2: Por cobrar */}
               <Link
@@ -177,30 +199,13 @@ export default async function InvoicesPage({
                 </div>
               </Link>
 
-              {/* KPI 4: Facturas emitidas */}
-              <Link
+              {/* KPI 4: Facturas emitidas (Carousel mes anterior y actual) */}
+              <InvoiceKpiCarousel
+                title={isEs ? 'Facturas emitidas' : 'Issued invoices'}
                 href="/dashboard/finances/invoices"
-                className="rounded-[18px] p-4 glass-pane flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {isEs ? 'Facturas emitidas' : 'Issued invoices'}
-                  </span>
-                  <span className="grid h-7 w-7 place-items-center rounded-xl bg-[var(--cb-well)] text-foreground">
-                    <FileText className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-                <div>
-                  <p className="text-xl sm:text-2xl font-semibold font-mono tracking-tight text-foreground leading-none">
-                    {kpis.totalCount}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground mt-1.5">
-                    {isEs
-                      ? `Total ${formatCurrency(kpis.totalAmount)}`
-                      : `Total ${formatCurrency(kpis.totalAmount)}`}
-                  </p>
-                </div>
-              </Link>
+                icon="file"
+                slides={issuedSlides}
+              />
             </div>
           </div>
         </div>

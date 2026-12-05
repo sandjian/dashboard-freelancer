@@ -3,7 +3,7 @@
 import { useActionState, useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { createInvoice, createCompanyInline, getLastInvoiceForClient } from '@/lib/actions';
+import { createInvoice, createCompanyInline, createClientInline, getLastInvoiceForClient } from '@/lib/actions';
 import type { InvoiceState, Client, Company } from '@/lib/definitions';
 import { AnimatedSubmitButton } from '@/components/ui/animated-submit-button';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Separator } from '@/components/ui/separator';
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatCurrency } from '@/lib/utils';
-import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, Sparkles, Loader2, Building2 } from 'lucide-react';
+import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, RefreshCw, Loader2, Building2 } from 'lucide-react';
 import { useFormScrollOnError } from '@/lib/hooks';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -79,6 +79,7 @@ export function CreateInvoiceForm({
   const [isCreatingCompany, startCreatingCompany] = useTransition();
 
   // Estado de Clientes ("Para:")
+  const [clientList, setClientList] = useState<Client[]>(clients);
   const [selectedClient, setSelectedClient] = useState<Client | null>(() => {
     if (initialClientId) {
       return clients.find((c) => c.id === initialClientId) || null;
@@ -86,7 +87,30 @@ export function CreateInvoiceForm({
     return null;
   });
   const [isClientModalOpen, setClientModalOpen] = useState(false);
+  const [clientModalMode, setClientModalMode] = useState<'list' | 'create'>('list');
+  const [newClientName, setNewClientName] = useState('');
+  const [newClientEmail, setNewClientEmail] = useState('');
+  const [newClientPhone, setNewClientPhone] = useState('');
+  const [newClientBrand, setNewClientBrand] = useState('');
+  const [isCreatingClient, startCreatingClient] = useTransition();
   const [isCloning, startCloning] = useTransition();
+  const [hasLastInvoice, setHasLastInvoice] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!selectedClient?.id) {
+      setHasLastInvoice(false);
+      return;
+    }
+    getLastInvoiceForClient(selectedClient.id).then((res) => {
+      if (active) {
+        setHasLastInvoice(Boolean(res && res.lineItems && res.lineItems.length > 0));
+      }
+    }).catch(() => {
+      if (active) setHasLastInvoice(false);
+    });
+    return () => { active = false; };
+  }, [selectedClient?.id]);
 
   useFormScrollOnError(state.errors);
 
@@ -125,6 +149,38 @@ export function CreateInvoiceForm({
       return;
     }
     setLineItems(lineItems.filter((_, i) => i !== index));
+  };
+
+  const handleCreateClient = () => {
+    if (!newClientName.trim() || !newClientEmail.trim()) {
+      toast.error('Ingresa el nombre y el email del cliente.');
+      return;
+    }
+
+    startCreatingClient(async () => {
+      const res = await createClientInline({
+        name: newClientName,
+        email: newClientEmail,
+        phone: newClientPhone,
+        brand: newClientBrand,
+      });
+
+      if (!res.success || !res.client) {
+        toast.error(res.message || 'No se pudo crear el cliente.');
+        return;
+      }
+
+      const created = res.client as Client;
+      setClientList((prev) => [created, ...prev]);
+      setSelectedClient(created);
+      setNewClientName('');
+      setNewClientEmail('');
+      setNewClientPhone('');
+      setNewClientBrand('');
+      setClientModalMode('list');
+      setClientModalOpen(false);
+      toast.success('Cliente creado y seleccionado.');
+    });
   };
 
   const handleLoadLastInvoice = () => {
@@ -286,40 +342,44 @@ export function CreateInvoiceForm({
                         <Separator />
                         <div className="space-y-4 py-2">
                           <div className="space-y-1.5">
-                            <Label htmlFor="comp_name" className="text-xs">Nombre de la Empresa o Marca *</Label>
+                            <Label htmlFor="comp_name" className="text-xs font-medium text-foreground">Nombre de la Empresa o Marca *</Label>
                             <Input
                               id="comp_name"
                               placeholder="Ej. Estudio Avalon / Tu Nombre"
                               value={newCompName}
                               onChange={(e) => setNewCompName(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="comp_address" className="text-xs">Dirección Comercial</Label>
+                            <Label htmlFor="comp_address" className="text-xs font-medium text-foreground">Dirección Comercial</Label>
                             <Input
                               id="comp_address"
                               placeholder="Ej. Av. Libertador 1234, CABA"
                               value={newCompAddress}
                               onChange={(e) => setNewCompAddress(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="comp_email" className="text-xs">Email de Contacto / Facturación</Label>
+                            <Label htmlFor="comp_email" className="text-xs font-medium text-foreground">Email de Contacto / Facturación</Label>
                             <Input
                               id="comp_email"
                               type="email"
                               placeholder="contacto@tuempresa.com"
                               value={newCompEmail}
                               onChange={(e) => setNewCompEmail(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="comp_tax" className="text-xs">CUIT / Identificación Fiscal (Opcional)</Label>
+                            <Label htmlFor="comp_tax" className="text-xs font-medium text-foreground">CUIT / Identificación Fiscal (Opcional)</Label>
                             <Input
                               id="comp_tax"
                               placeholder="Ej. 20-12345678-9"
                               value={newCompTaxId}
                               onChange={(e) => setNewCompTaxId(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
                             />
                           </div>
                           <div className="flex justify-end gap-2 pt-2">
@@ -394,48 +454,137 @@ export function CreateInvoiceForm({
             <div className="p-4">
               <div className="flex justify-between items-center">
                 <h3 className="font-semibold text-xl text-foreground">Para:</h3>
-                <Dialog open={isClientModalOpen} onOpenChange={setClientModalOpen}>
+                <Dialog
+                  open={isClientModalOpen}
+                  onOpenChange={(open) => {
+                    setClientModalOpen(open);
+                    if (!open) setClientModalMode('list');
+                  }}
+                >
                   <DialogTrigger asChild>
                     <Button variant="outline" size="icon" type="button" className="rounded-full mr-3 hover:bg-muted transition-all size-10">
                       <PencilIcon className="w-4 h-4 text-muted-foreground" />
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="sm:max-w-md">
-                    <DialogHeader className="flex-row items-center justify-between pt-6">
-                      <div>
-                        <DialogTitle>Clientes</DialogTitle>
-                        <DialogDescription>Selecciona un cliente para la factura.</DialogDescription>
-                      </div>
-                      <Button asChild size="sm" variant="secondary">
-                        <Link href="/dashboard/finances/clients">
-                          <span className="mr-2">+</span> Crear Cliente
-                        </Link>
-                      </Button>
-                    </DialogHeader>
-                    <Separator />
-                    <div className="flex flex-col space-y-1 max-h-[300px] overflow-y-auto">
-                      {clients.map((client) => (
-                        <div
-                          key={client.id}
-                          onClick={() => {
-                            setSelectedClient(client);
-                            setClientModalOpen(false);
-                          }}
-                          className="flex items-center gap-3 p-3 hover:bg-muted rounded-md cursor-pointer transition-colors"
-                        >
-                          <Avatar className="h-10 w-10 border border-border">
-                            <AvatarImage src={client.image_url || ''} alt={client.name} />
-                            <AvatarFallback className="bg-muted text-muted-foreground text-xs font-semibold">
-                              {getInitials(client.name)}
-                            </AvatarFallback>
-                          </Avatar>
+                    {clientModalMode === 'list' ? (
+                      <>
+                        <DialogHeader className="flex-row items-center justify-between pt-6">
                           <div>
-                            <p className="font-medium text-foreground">{client.name}</p>
-                            <p className="text-sm text-muted-foreground">{client.email}</p>
+                            <DialogTitle>Clientes</DialogTitle>
+                            <DialogDescription>Selecciona un cliente para la factura.</DialogDescription>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setClientModalMode('create')}
+                          >
+                            <span className="mr-1.5">+</span> Crear Cliente
+                          </Button>
+                        </DialogHeader>
+                        <Separator />
+                        <div className="flex flex-col space-y-1 max-h-[300px] overflow-y-auto">
+                          {clientList.map((client) => (
+                            <div
+                              key={client.id}
+                              onClick={() => {
+                                setSelectedClient(client);
+                                setClientModalOpen(false);
+                              }}
+                              className="flex items-center gap-3 p-3 hover:bg-muted rounded-md cursor-pointer transition-colors"
+                            >
+                              <Avatar className="h-10 w-10 border border-border">
+                                <AvatarImage src={client.image_url || ''} alt={client.name} />
+                                <AvatarFallback className="bg-muted text-muted-foreground text-xs font-semibold">
+                                  {getInitials(client.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <p className="font-medium text-foreground">{client.name}</p>
+                                <p className="text-sm text-muted-foreground">{client.email}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <DialogHeader className="pt-4">
+                          <DialogTitle>Nuevo Cliente</DialogTitle>
+                          <DialogDescription>
+                            Agrega un cliente rápidamente sin salir de la factura.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <Separator />
+                        <div className="space-y-4 py-2">
+                          <div className="space-y-1.5">
+                            <Label htmlFor="cli_name" className="text-xs font-medium text-foreground">Nombre completo *</Label>
+                            <Input
+                              id="cli_name"
+                              placeholder="Ej. María González"
+                              value={newClientName}
+                              onChange={(e) => setNewClientName(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label htmlFor="cli_email" className="text-xs font-medium text-foreground">Email *</Label>
+                            <Input
+                              id="cli_email"
+                              type="email"
+                              placeholder="maria@empresa.com"
+                              value={newClientEmail}
+                              onChange={(e) => setNewClientEmail(e.target.value)}
+                              className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
+                            />
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <Label htmlFor="cli_phone" className="text-xs font-medium text-foreground">Teléfono / WhatsApp</Label>
+                              <Input
+                                id="cli_phone"
+                                placeholder="Ej. +54 9 11 1234-5678"
+                                value={newClientPhone}
+                                onChange={(e) => setNewClientPhone(e.target.value)}
+                                className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <Label htmlFor="cli_brand" className="text-xs font-medium text-foreground">Empresa / Marca</Label>
+                              <Input
+                                id="cli_brand"
+                                placeholder="Ej. Estudio Norte"
+                                value={newClientBrand}
+                                onChange={(e) => setNewClientBrand(e.target.value)}
+                                className="h-10 rounded-xl bg-muted/40 border-border/80 focus-visible:bg-background"
+                              />
+                            </div>
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setClientModalMode('list')}
+                              disabled={isCreatingClient}
+                            >
+                              Volver
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={handleCreateClient}
+                              disabled={isCreatingClient}
+                              className="gap-1.5"
+                            >
+                              {isCreatingClient && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                              <span>Guardar Cliente</span>
+                            </Button>
                           </div>
                         </div>
-                      ))}
-                    </div>
+                      </>
+                    )}
                   </DialogContent>
                 </Dialog>
               </div>
@@ -450,21 +599,22 @@ export function CreateInvoiceForm({
                         Cliente Registrado
                       </Badge>
 
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={isCloning}
-                        onClick={handleLoadLastInvoice}
-                        className="h-6 text-[11px] gap-1 px-2.5 bg-primary text-white hover:bg-primary/90 shadow-xs"
-                      >
-                        {isCloning ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Sparkles className="w-3 h-3 text-primary" />
-                        )}
-                        Repetir abono habitual
-                      </Button>
+                      {hasLastInvoice && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isCloning}
+                          onClick={handleLoadLastInvoice}
+                          className="h-6 text-[11px] gap-1.5 px-2.5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
+                        >
+                          {isCloning ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <RefreshCw className="w-3 h-3" />
+                          )}
+                          Repetir abono habitual
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ) : (

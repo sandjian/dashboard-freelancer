@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { ExternalLink, Pencil } from "lucide-react";
+import { MessageCircle, Pencil } from "lucide-react";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -87,9 +87,19 @@ export function InvoicesTableClient({
                   </div>
 
                   <div className="max-w-[130px] xs:max-w-[180px] sm:max-w-none">
-                    <div className="font-medium text-foreground text-sm group-hover:underline underline-offset-4 decoration-foreground/40 truncate">
-                      {invoice.name}
-                    </div>
+                    {invoice.client_id ? (
+                      <Link
+                        href={`/dashboard/finances/clients/${invoice.client_id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block font-medium text-foreground text-sm hover:underline underline-offset-4 decoration-foreground/60 truncate"
+                      >
+                        {invoice.name}
+                      </Link>
+                    ) : (
+                      <div className="font-medium text-foreground text-sm group-hover:underline underline-offset-4 decoration-foreground/40 truncate">
+                        {invoice.name}
+                      </div>
+                    )}
                     <div className="text-xs text-muted-foreground truncate">
                       {invoice.email}
                     </div>
@@ -337,11 +347,28 @@ export function InvoicesTableClient({
                   </Link>
                 </Button>
 
-                <Button asChild className="w-full justify-center">
-                  <Link href={`/dashboard/finances/invoices/${selectedInvoice.id}/details`}>
-                    <span>{isEs ? "Ver detalle" : "Full details"}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
+                <Button asChild className="w-full justify-center bg-[#25D366] hover:bg-[#1ebe5d] text-white">
+                  <a
+                    href={(() => {
+                      const cleanPhone = (selectedInvoice.phone || "").replace(/\D/g, "");
+                      const amountStr = formatCurrency(selectedInvoice.amount);
+                      const origin = typeof window !== "undefined" ? window.location.origin : "";
+                      const publicUrl = selectedInvoice.public_token && origin
+                        ? `${origin}/${locale}/invoice/${encodeURIComponent(selectedInvoice.public_token)}`
+                        : "";
+                      const msg = isEs
+                        ? `Hola ${selectedInvoice.name}, te comparto el detalle de tu factura por ${amountStr}.${publicUrl ? `\n\nPodés verla o descargarla acá: ${publicUrl}` : ""} ¡Muchas gracias!`
+                        : `Hi ${selectedInvoice.name}, here are the details for your invoice of ${amountStr}.${publicUrl ? `\n\nYou can view or download it here: ${publicUrl}` : ""} Thank you!`;
+                      return cleanPhone
+                        ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+                        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                    })()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>{isEs ? "Enviar por WhatsApp" : "Send via WhatsApp"}</span>
+                  </a>
                 </Button>
               </div>
             </>

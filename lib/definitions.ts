@@ -188,6 +188,8 @@ export type ExpenseTemplateWithDetails = ExpenseTemplate & {
 
 export type InvoiceWithClient = {
   id: string;
+  public_token?: string;
+  client_id?: string;
   amount: number;
   currency?: string;
   issue_date: Date;

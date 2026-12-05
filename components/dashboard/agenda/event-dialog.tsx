@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { format } from "date-fns";
 import { Loader2 } from "lucide-react";
@@ -43,8 +43,71 @@ export function EventDialog({
   const t = useTranslations("Agenda");
   const [submitting, setSubmitting] = useState(false);
 
-  const defaultStart = selectedDate ? new Date(selectedDate) : new Date();
-  defaultStart.setHours(9, 0, 0, 0);
+  const initialStart = useMemo(() => {
+    if (eventToEdit) return new Date(eventToEdit.start_time);
+    if (selectedDate) {
+      const d = new Date(selectedDate);
+      // Si viene de un día del almanaque (00:00), usar 09:00; si viene de un slot horario, respetar esa hora
+      if (d.getHours() === 0 && d.getMinutes() === 0) {
+        d.setHours(9, 0, 0, 0);
+      }
+      return d;
+    }
+    const d = new Date();
+    d.setHours(9, 0, 0, 0);
+    return d;
+  }, [eventToEdit, selectedDate]);
+
+  const [startDateStr, setStartDateStr] = useState(() => format(initialStart, "yyyy-MM-dd"));
+  const [startTimeStr, setStartTimeStr] = useState(() => format(initialStart, "HH:mm"));
+  const [durationOption, setDurationOption] = useState<string>("60");
+  const [customEndStr, setCustomEndStr] = useState(() =>
+    eventToEdit
+      ? format(new Date(eventToEdit.end_time), "yyyy-MM-dd'T'HH:mm")
+      : format(new Date(initialStart.getTime() + 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm")
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setStartDateStr(format(initialStart, "yyyy-MM-dd"));
+    setStartTimeStr(format(initialStart, "HH:mm"));
+    if (eventToEdit) {
+      const diffMins = Math.round(
+        (new Date(eventToEdit.end_time).getTime() - new Date(eventToEdit.start_time).getTime()) / 60000
+      );
+      if (diffMins >= 1430) {
+        setDurationOption("all_day");
+      } else if (["15", "60", "120", "240"].includes(String(diffMins))) {
+        setDurationOption(String(diffMins));
+      } else {
+        setDurationOption("custom");
+      }
+      setCustomEndStr(format(new Date(eventToEdit.end_time), "yyyy-MM-dd'T'HH:mm"));
+    } else {
+      setDurationOption("60");
+      setCustomEndStr(format(new Date(initialStart.getTime() + 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm"));
+    }
+  }, [open, initialStart, eventToEdit]);
+
+  const computedStartIso = useMemo(() => {
+    const time = durationOption === "all_day" ? "00:00" : startTimeStr || "09:00";
+    const d = new Date(`${startDateStr}T${time}`);
+    return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  }, [startDateStr, startTimeStr, durationOption]);
+
+  const computedEndIso = useMemo(() => {
+    if (durationOption === "all_day") {
+      const d = new Date(`${startDateStr}T23:59`);
+      return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+    }
+    if (durationOption === "custom") {
+      const d = new Date(customEndStr);
+      return isNaN(d.getTime()) ? computedStartIso : d.toISOString();
+    }
+    const mins = Number(durationOption) || 60;
+    const start = new Date(computedStartIso);
+    return new Date(start.getTime() + mins * 60 * 1000).toISOString();
+  }, [startDateStr, durationOption, customEndStr, computedStartIso]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -153,44 +216,76 @@ export function EventDialog({
             </Select>
           </div>
 
-          {/* Fechas Inicio y Fin en 2 columnas */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Fecha, Hora de Inicio y Duración */}
+          <input type="hidden" name="start_time" value={computedStartIso} />
+          <input type="hidden" name="end_time" value={computedEndIso} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="start_time" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                {t("fieldStart")}
+              <Label htmlFor="start_date_ui" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Fecha
               </Label>
               <Input
-                id="start_time"
-                name="start_time"
-                type="datetime-local"
-                defaultValue={
-                  eventToEdit
-                    ? format(new Date(eventToEdit.start_time), "yyyy-MM-dd'T'HH:mm")
-                    : format(defaultStart, "yyyy-MM-dd'T'HH:mm")
-                }
+                id="start_date_ui"
+                type="date"
+                value={startDateStr}
+                onChange={(e) => setStartDateStr(e.target.value)}
                 className="text-xs bg-background border-border font-mono"
                 required
               />
             </div>
 
+            {durationOption !== "all_day" && (
+              <div className="space-y-1.5">
+                <Label htmlFor="start_time_ui" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Hora inicio
+                </Label>
+                <Input
+                  id="start_time_ui"
+                  type="time"
+                  value={startTimeStr}
+                  onChange={(e) => setStartTimeStr(e.target.value)}
+                  className="text-xs bg-background border-border font-mono"
+                  required
+                />
+              </div>
+            )}
+
+            <div className={durationOption === "all_day" ? "sm:col-span-2 space-y-1.5" : "space-y-1.5"}>
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Duración
+              </Label>
+              <Select value={durationOption} onValueChange={setDurationOption}>
+                <SelectTrigger className="w-full text-xs bg-background border-border">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-border text-foreground">
+                  <SelectItem value="all_day">Todo el día</SelectItem>
+                  <SelectItem value="15">15 minutos</SelectItem>
+                  <SelectItem value="60">1 hora</SelectItem>
+                  <SelectItem value="120">2 horas</SelectItem>
+                  <SelectItem value="240">4 horas</SelectItem>
+                  <SelectItem value="custom">Personalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {durationOption === "custom" && (
             <div className="space-y-1.5">
-              <Label htmlFor="end_time" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              <Label htmlFor="custom_end_ui" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                 {t("fieldEnd")}
               </Label>
               <Input
-                id="end_time"
-                name="end_time"
+                id="custom_end_ui"
                 type="datetime-local"
-                defaultValue={
-                  eventToEdit
-                    ? format(new Date(eventToEdit.end_time), "yyyy-MM-dd'T'HH:mm")
-                    : format(new Date(defaultStart.getTime() + 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm")
-                }
+                value={customEndStr}
+                onChange={(e) => setCustomEndStr(e.target.value)}
                 className="text-xs bg-background border-border font-mono"
                 required
               />
             </div>
-          </div>
+          )}
 
           {/* Descripción */}
           <div className="space-y-1.5">

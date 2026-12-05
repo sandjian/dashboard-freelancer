@@ -212,7 +212,7 @@ export function CreditCardForm({ className, onSuccess }: ExtendedProps) {
                 <div className="space-y-2">
                     <div className="flex justify-between items-center">
                         <label htmlFor="card_number" className="text-sm font-medium text-foreground">
-                            {t("cardNumberLabel")}
+                            Últimos 4 dígitos
                         </label>
                         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-secondary/40 border border-border">
                             <CardNetworkLogo network={networkDetails.network} className="h-3.5 w-auto" />
@@ -224,15 +224,15 @@ export function CreditCardForm({ className, onSuccess }: ExtendedProps) {
                     <input
                         id="card_number"
                         name="card_number"
-                        maxLength={networkDetails.maxLength + (networkDetails.network === "amex" ? 2 : 3)}
+                        maxLength={4}
                         type="tel"
                         inputMode="numeric"
                         autoComplete="off"
                         data-lpignore="true"
                         data-form-type="other"
                         className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-mono tracking-widest placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        placeholder="•••• •••• •••• ••••"
-                        value={formattedNumber}
+                        placeholder="1234"
+                        value={rawNumber.slice(-4)}
                         onChange={handleNumberChange}
                         onFocus={() => setFocusField("number")}
                         onBlur={() => setFocusField(null)}
@@ -305,27 +305,6 @@ export function CreditCardForm({ className, onSuccess }: ExtendedProps) {
                                 </option>
                             ))}
                         </select>
-                    </div>
-
-                    <div className="space-y-2">
-                        <label htmlFor="card_cvv" className="text-xs font-semibold text-muted-foreground font-mono uppercase">
-                            {t("cvvLabel")} ({networkDetails.cvvLength})
-                        </label>
-                        <input
-                            id="card_cvv"
-                            name="card_cvv"
-                            maxLength={networkDetails.cvvLength}
-                            type="password"
-                            inputMode="numeric"
-                            autoComplete="new-password"
-                            data-lpignore="true"
-                            className="flex h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm font-mono tracking-widest placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                            placeholder={"•".repeat(networkDetails.cvvLength)}
-                            value={cvv}
-                            onChange={(e) => setCVV(e.target.value.replace(/\D/g, "").slice(0, networkDetails.cvvLength))}
-                            onFocus={() => setFocusField("cvv")}
-                            onBlur={() => setFocusField(null)}
-                        />
                     </div>
                 </div>
 

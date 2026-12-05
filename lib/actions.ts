@@ -419,6 +419,35 @@ export async function createCategory(name: string): Promise<Category> {
   }
 }
 
+export async function updateCategory(id: number, name: string): Promise<Category> {
+  await requireUser();
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('El nombre de la categoría es obligatorio.');
+  try {
+    const res = await sql`
+      UPDATE expense_categories SET name = ${trimmed} WHERE id = ${id} RETURNING id, name;
+    `;
+    revalidateTag(CACHE_TAGS.catalogs);
+    revalidateDashboardPaths(['/dashboard/finances/expenses', '/dashboard/settings']);
+    return res.rows[0] as Category;
+  } catch (error) {
+    console.error('Database Error:', error);
+    throw new Error('No se pudo actualizar la categoría.');
+  }
+}
+
+export async function deleteCategory(id: number): Promise<void> {
+  await requireUser();
+  try {
+    await sql`DELETE FROM expense_categories WHERE id = ${id};`;
+    revalidateTag(CACHE_TAGS.catalogs);
+    revalidateDashboardPaths(['/dashboard/finances/expenses', '/dashboard/settings']);
+  } catch (error) {
+    console.error('Database Error:', error);
+    throw new Error('No se pudo eliminar la categoría (puede estar en uso por algún gasto).');
+  }
+}
+
 export async function createVendor(name: string): Promise<Vendor> {
   const existingVendor = await sql`SELECT * FROM vendors WHERE name ILIKE ${name}`;
   if (existingVendor.rows.length > 0) {
@@ -1739,6 +1768,35 @@ export async function collectInvoice(invoiceId: string, accountId: string) {
 export async function logOut() {
   const { signOut } = await import('@/auth');
   await signOut({ redirectTo: '/login' });
+}
+
+export async function createClientInline(data: {
+  name: string;
+  email: string;
+  phone?: string;
+  brand?: string;
+}) {
+  const user = await requireUser();
+  const name = data.name?.trim();
+  const email = data.email?.trim();
+
+  if (!name || !email) {
+    return { success: false, message: 'Nombre y email son obligatorios.' };
+  }
+
+  try {
+    const result = await sql`
+      INSERT INTO clients (user_id, name, email, phone, brand, image_url)
+      VALUES (${user.id}, ${name}, ${email}, ${data.phone?.trim() || null}, ${data.brand?.trim() || null}, '')
+      RETURNING id, name, email, phone, brand, image_url
+    `;
+
+    revalidateDashboardPaths(['/dashboard/finances/clients', '/dashboard/finances/invoices/create'], user.id, [CACHE_TAGS.clients(user.id)]);
+    return { success: true, client: result.rows[0] };
+  } catch (error) {
+    console.error('Error creating client inline:', error);
+    return { success: false, message: 'No se pudo crear el cliente.' };
+  }
 }
 
 

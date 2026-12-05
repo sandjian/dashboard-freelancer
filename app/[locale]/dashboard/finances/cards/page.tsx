@@ -72,7 +72,9 @@ export default async function CardsPage() {
     if (closingDiff >= 0 && closingDiff <= 3) {
       alerts.push({
         type: 'info',
-        title: t('imminentClosing', { card: card.name }),
+        title: closingDiff === 0
+          ? `Cargar resumen de la tarjeta ${card.name} que cerró hoy`
+          : t('imminentClosing', { card: card.name }),
         description: closingDiff === 0 ? t('closesTodayDescription') : t('closesInDaysDescription', { days: closingDiff }),
         date: new Date(year, month - 1, card.closing_day)
       });

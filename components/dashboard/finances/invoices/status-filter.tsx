@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition, useEffect } from 'react';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -44,22 +45,28 @@ export function StatusButtons() {
   ];
 
   const activeStatus = searchParams.get('status') || '';
+  const [optimisticStatus, setOptimisticStatus] = useState(activeStatus);
+  const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setOptimisticStatus(activeStatus);
+  }, [activeStatus]);
 
   const handleFilter = (statusValue: string) => {
+    const nextStatus = optimisticStatus === statusValue ? '' : statusValue;
+    setOptimisticStatus(nextStatus);
+
     const params = new URLSearchParams(searchParams);
     params.set('page', '1');
-
-    if (activeStatus === statusValue) {
-      params.delete('status');
+    if (nextStatus) {
+      params.set('status', nextStatus);
     } else {
-      if (statusValue) {
-        params.set('status', statusValue);
-      } else {
-        params.delete('status');
-      }
+      params.delete('status');
     }
 
-    replace(`${pathname}?${params.toString()}`);
+    startTransition(() => {
+      replace(`${pathname}?${params.toString()}`, { scroll: false });
+    });
   };
 
   return (
@@ -67,7 +74,7 @@ export function StatusButtons() {
       {/* Mobile & Tablet (< xl): Compact clean Select dropdown */}
       <div className="w-full xl:hidden">
         <Select
-          value={activeStatus || 'all'}
+          value={optimisticStatus || 'all'}
           onValueChange={(val) => handleFilter(val === 'all' ? '' : val)}
         >
           <SelectTrigger className="w-full h-10 bg-background border-border rounded-xl text-xs text-foreground">

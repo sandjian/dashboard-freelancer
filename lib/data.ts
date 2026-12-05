@@ -1,6 +1,7 @@
 import { sql } from '@vercel/postgres';
 import { unstable_cacheLife as cacheLife, unstable_cacheTag as cacheTag } from 'next/cache';
 import { resolveUserId } from './auth-guard';
+import { signInvoiceToken } from './invoice-token';
 import { CACHE_TAGS } from './cache-tags';
 import { BankAccount, Card, Category, Client, ClientWithStats, Company, Expense, ExpenseWithVendor, ExpenseTemplateWithDetails, Invoice, InvoiceWithClient, Vendor, DashboardPredictiveStatus, CardWithStatement, CalendarEvent } from './definitions';
 
@@ -156,6 +157,8 @@ export async function fetchFilteredInvoices(
         whereConditions.push(`(invoices.status = 'vencido' OR (invoices.status = 'pendiente' AND invoices.due_date < CURRENT_DATE))`);
       } else if (status.toLowerCase() === 'pendiente') {
         whereConditions.push(`(invoices.status = 'pendiente' AND invoices.due_date >= CURRENT_DATE)`);
+      } else if (status.toLowerCase() === 'facturado') {
+        whereConditions.push(`LOWER(invoices.status) IN ('facturado', 'paid', 'pagado', 'cobrado')`);
       } else {
         params.push(status);
         whereConditions.push(`invoices.status ILIKE $${params.length}`);
@@ -171,6 +174,7 @@ export async function fetchFilteredInvoices(
         invoices.issue_date,
         invoices.due_date,
         invoices.currency,
+        clients.id AS client_id,
         clients.name,
         clients.email,
         clients.brand,
@@ -197,6 +201,8 @@ export async function fetchFilteredInvoices(
 
     return data.rows.map((invoice) => ({
       id: invoice.id,
+      public_token: signInvoiceToken(String(invoice.id)),
+      client_id: invoice.client_id,
       name: invoice.name,
       email: invoice.email,
       brand: invoice.brand,
@@ -243,6 +249,8 @@ export async function fetchInvoicesPages(
         whereConditions.push(`(invoices.status = 'vencido' OR (invoices.status = 'pendiente' AND invoices.due_date < CURRENT_DATE))`);
       } else if (status.toLowerCase() === 'pendiente') {
         whereConditions.push(`(invoices.status = 'pendiente' AND invoices.due_date >= CURRENT_DATE)`);
+      } else if (status.toLowerCase() === 'facturado') {
+        whereConditions.push(`LOWER(invoices.status) IN ('facturado', 'paid', 'pagado', 'cobrado')`);
       } else {
         params.push(status);
         whereConditions.push(`invoices.status ILIKE $${params.length}`);
@@ -1181,10 +1189,7 @@ export async function fetchFilteredExpenses(
           expenses.concept,
           expenses.amount,
           expenses.currency,
-          CASE 
-            WHEN expenses.status = 'pending' AND expenses.date < CURRENT_DATE THEN 'overdue'
-            ELSE expenses.status::text 
-          END AS status,
+          expenses.status::text AS status,
           expenses.date,
           expenses.payment_method::text AS payment_method,
           expenses.category_id,
@@ -1666,18 +1671,34 @@ export async function fetchGlobalCardActivity(limit: number = 6, userId?: string
   const uid = await resolveUserId(userId);
   try {
     const data = await sql`
-      SELECT 
-        e.id,
-        e.concept,
-        e.amount,
-        e.date,
-        e.status,
-        c.name AS card_name,
-        c.color AS card_color
-      FROM expenses e
-      JOIN cards c ON e.card_id = c.id
-      WHERE e.user_id = ${uid}
-      ORDER BY e.date DESC, e.id DESC
+      SELECT * FROM (
+        SELECT 
+          e.id::text AS id,
+          e.concept,
+          e.amount,
+          e.date,
+          e.status::text AS status,
+          c.name AS card_name,
+          c.color AS card_color
+        FROM expenses e
+        JOIN cards c ON e.card_id = c.id
+        WHERE e.user_id = ${uid}
+
+        UNION ALL
+
+        SELECT
+          'stmt-' || cs.id::text AS id,
+          ('Pago resumen ' || c.name) AS concept,
+          cs.total_amount AS amount,
+          COALESCE(cs.paid_at, cs.due_date, NOW()) AS date,
+          'paid' AS status,
+          c.name AS card_name,
+          c.color AS card_color
+        FROM card_statements cs
+        JOIN cards c ON cs.card_id = c.id
+        WHERE c.user_id = ${uid} AND cs.status = 'paid'
+      ) combined
+      ORDER BY date DESC, id DESC
       LIMIT ${limit}
     `;
 
@@ -2221,5 +2242,78 @@ export async function fetchUpcomingDues(userId?: string): Promise<UpcomingDueIte
   } catch (error) {
     console.error('Database Error in fetchUpcomingDues:', error);
     return [];
+  }
+}
+
+export async function fetchPublicInvoiceById(id: string) {
+  try {
+    const invoiceRes = await sql`
+      SELECT
+        i.id,
+        i.invoice_number,
+        i.amount,
+        i.currency,
+        i.issue_date,
+        i.due_date,
+        i.status,
+        i.discount,
+        i.notes,
+        c.name AS client_name,
+        c.email AS client_email,
+        c.brand AS client_brand,
+        comp.name AS company_name,
+        comp.address AS company_address,
+        comp.email AS company_email,
+        comp.tax_id AS company_tax_id
+      FROM invoices i
+      JOIN clients c ON i.client_id = c.id
+      LEFT JOIN companies comp ON i.company_id = comp.id
+      WHERE i.id = ${id}
+      LIMIT 1
+    `;
+
+    if (invoiceRes.rows.length === 0) return null;
+    const inv = invoiceRes.rows[0];
+
+    const itemsRes = await sql`
+      SELECT description, quantity, unit_price, total_price
+      FROM invoice_items
+      WHERE invoice_id = ${id}
+      ORDER BY id ASC
+    `;
+
+    return {
+      id: String(inv.id),
+      invoiceNumber: inv.invoice_number,
+      amount: Number(inv.amount) / 100,
+      currency: inv.currency || 'ARS',
+      issueDate: new Date(inv.issue_date),
+      dueDate: new Date(inv.due_date),
+      status: String(inv.status || 'pendiente'),
+      discount: Number(inv.discount || 0),
+      notes: inv.notes || '',
+      client: {
+        name: inv.client_name,
+        email: inv.client_email,
+        brand: inv.client_brand,
+      },
+      company: inv.company_name
+        ? {
+            name: inv.company_name,
+            address: inv.company_address,
+            email: inv.company_email,
+            taxId: inv.company_tax_id,
+          }
+        : null,
+      items: itemsRes.rows.map((item) => ({
+        description: item.description,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.unit_price) / 100,
+        totalPrice: Number(item.total_price) / 100,
+      })),
+    };
+  } catch (error) {
+    console.error('Database Error in fetchPublicInvoiceById:', error);
+    return null;
   }
 }
