@@ -810,7 +810,7 @@ export async function fetchMonthlyIncomeHistory(months: number = 12, userId?: st
         EXTRACT(MONTH FROM m.month_start) as month_num,
         COALESCE(SUM(i.amount), 0) / 100 as value
       FROM months m
-      LEFT JOIN invoices i ON date_trunc('month', i.issue_date) = m.month_start AND i.status = 'facturado' AND i.user_id = ${uid}
+      LEFT JOIN invoices i ON date_trunc('month', COALESCE(i.paid_at, i.issue_date)) = m.month_start AND LOWER(i.status) IN ('facturado', 'paid', 'pagado', 'cobrado') AND i.user_id = ${uid}
       GROUP BY m.month_start
       ORDER BY m.month_start ASC
     `;

@@ -74,7 +74,7 @@ export function InvoicesHistoryChart({ data }: { data: InvoiceHistoryData[] }) {
                     stroke="none"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={40}
-                    className="fill-secondary/40 hover:fill-secondary/30 dark:fill-foreground/90 dark:hover:fill-foreground transition-colors duration-200"
+                    className="fill-primary/85 hover:fill-primary dark:fill-foreground/90 dark:hover:fill-foreground transition-colors duration-200"
                 />
             </BarChart>
         </ResponsiveContainer>
