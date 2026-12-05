@@ -834,9 +834,9 @@ export async function fetchTopClients(year: number, month: number, limit: number
       FROM invoices i
       JOIN clients c ON i.client_id = c.id
       WHERE i.user_id = ${uid}
-        AND EXTRACT(YEAR FROM i.issue_date) = ${year}
-        AND EXTRACT(MONTH FROM i.issue_date) = ${month}
-        AND i.status = 'facturado'
+        AND EXTRACT(YEAR FROM COALESCE(i.paid_at, i.issue_date)) = ${year}
+        AND EXTRACT(MONTH FROM COALESCE(i.paid_at, i.issue_date)) = ${month}
+        AND LOWER(i.status) IN ('facturado', 'paid', 'pagado', 'cobrado')
       GROUP BY c.name
       ORDER BY value DESC
       LIMIT ${limit}
