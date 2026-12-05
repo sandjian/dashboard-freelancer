@@ -404,18 +404,24 @@ async function getCachedInvoiceStats(uid: string, year: number, month: number) {
   cacheTag(CACHE_TAGS.user(uid), CACHE_TAGS.invoices(uid));
   const data = await sql`
     SELECT
-      COUNT(*) AS total_count,
-      COALESCE(SUM(amount), 0) AS total_amount,
-      COUNT(*) FILTER (WHERE status = 'facturado') AS facturado_count,
-      COALESCE(SUM(amount) FILTER (WHERE status = 'facturado'), 0) AS facturado_amount,
-      COUNT(*) FILTER (WHERE status = 'pendiente' AND due_date >= CURRENT_DATE) AS pendiente_count,
-      COALESCE(SUM(amount) FILTER (WHERE status = 'pendiente' AND due_date >= CURRENT_DATE), 0) AS pendiente_amount,
-      COUNT(*) FILTER (WHERE status = 'vencido' OR (status = 'pendiente' AND due_date < CURRENT_DATE)) AS vencido_count,
-      COALESCE(SUM(amount) FILTER (WHERE status = 'vencido' OR (status = 'pendiente' AND due_date < CURRENT_DATE)), 0) AS vencido_amount
+      COUNT(*) FILTER (WHERE EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}) AS total_count,
+      COALESCE(SUM(amount) FILTER (WHERE EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}), 0) AS total_amount,
+      COUNT(*) FILTER (
+        WHERE LOWER(status) IN ('facturado', 'paid', 'pagado', 'cobrado')
+          AND EXTRACT(YEAR FROM COALESCE(paid_at, issue_date)) = ${year}
+          AND EXTRACT(MONTH FROM COALESCE(paid_at, issue_date)) = ${month}
+      ) AS facturado_count,
+      COALESCE(SUM(amount) FILTER (
+        WHERE LOWER(status) IN ('facturado', 'paid', 'pagado', 'cobrado')
+          AND EXTRACT(YEAR FROM COALESCE(paid_at, issue_date)) = ${year}
+          AND EXTRACT(MONTH FROM COALESCE(paid_at, issue_date)) = ${month}
+      ), 0) AS facturado_amount,
+      COUNT(*) FILTER (WHERE status = 'pendiente' AND due_date >= CURRENT_DATE AND EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}) AS pendiente_count,
+      COALESCE(SUM(amount) FILTER (WHERE status = 'pendiente' AND due_date >= CURRENT_DATE AND EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}), 0) AS pendiente_amount,
+      COUNT(*) FILTER (WHERE (status = 'vencido' OR (status = 'pendiente' AND due_date < CURRENT_DATE)) AND EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}) AS vencido_count,
+      COALESCE(SUM(amount) FILTER (WHERE (status = 'vencido' OR (status = 'pendiente' AND due_date < CURRENT_DATE)) AND EXTRACT(YEAR FROM issue_date) = ${year} AND EXTRACT(MONTH FROM issue_date) = ${month}), 0) AS vencido_amount
     FROM invoices
     WHERE user_id = ${uid}
-      AND EXTRACT(YEAR FROM issue_date) = ${year} 
-      AND EXTRACT(MONTH FROM issue_date) = ${month}
   `;
 
   const stats = data.rows[0];
