@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FileText, TrendingUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -30,7 +31,7 @@ export function InvoiceKpiCarousel({
     if (slides.length <= 1) return;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 4500);
+    }, 7500);
     return () => clearInterval(timer);
   }, [slides.length]);
 
@@ -68,19 +69,29 @@ export function InvoiceKpiCarousel({
         </span>
       </div>
 
-      <div className="min-h-[44px] flex flex-col justify-end">
-        <p className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none">
-          {current?.value}
-        </p>
-        <p
-          className={cn(
-            'text-[11px] mt-1.5 capitalize',
-            isPrimary ? 'opacity-75' : 'text-muted-foreground'
-          )}
-        >
-          {current?.monthLabel}
-          {current?.subtitle ? ` · ${current.subtitle}` : ''}
-        </p>
+      <div className="min-h-[44px] flex flex-col justify-end overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeIndex}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <p className="text-xl sm:text-2xl font-semibold tracking-tight tabular-nums leading-none">
+              {current?.value}
+            </p>
+            <p
+              className={cn(
+                'text-[11px] mt-1.5 capitalize',
+                isPrimary ? 'opacity-75' : 'text-muted-foreground'
+              )}
+            >
+              {current?.monthLabel}
+              {current?.subtitle ? ` · ${current.subtitle}` : ''}
+            </p>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Solo los dos puntos de los dos meses */}
