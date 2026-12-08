@@ -356,7 +356,7 @@ export function ClientsExplorer({ clients }: ClientsExplorerProps) {
                                 <MoreVertical className="w-4 h-4" />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44 bg-card border-border text-foreground">
+                            <DropdownMenuContent align="end" className="w-44 bg-popover border-border text-popover-foreground shadow-lg">
                               <DropdownMenuItem asChild>
                                 <Link href={`/dashboard/finances/clients/${client.id}`}>
                                   {t('viewProfile')}

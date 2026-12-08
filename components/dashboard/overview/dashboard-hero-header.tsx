@@ -1,19 +1,34 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 
 interface DashboardHeroHeaderProps {
     userName?: string | null;
 }
 
+function getGreeting(hour: number, locale: string) {
+    if (hour >= 5 && hour < 12) {
+        return locale === "es" ? "Buenos días" : "Good morning";
+    }
+    if (hour >= 12 && hour < 20) {
+        return locale === "es" ? "Buenas tardes" : "Good afternoon";
+    }
+    return locale === "es" ? "Buenas noches" : "Good evening";
+}
+
 export function DashboardHeroHeader({ userName }: DashboardHeroHeaderProps) {
     const locale = useLocale();
     const firstName = userName?.trim().split(/\s+/)[0] || "Freelancer";
+    const [greeting, setGreeting] = useState(() =>
+        locale === "es" ? "Buenos días" : "Good morning"
+    );
 
-    const title =
-        locale === "es"
-            ? `Buenos días, ${firstName}`
-            : `Good morning, ${firstName}`;
+    useEffect(() => {
+        setGreeting(getGreeting(new Date().getHours(), locale));
+    }, [locale]);
+
+    const title = `${greeting}, ${firstName}`;
 
     const subtitle =
         locale === "es"

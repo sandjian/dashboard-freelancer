@@ -1799,5 +1799,40 @@ export async function createClientInline(data: {
   }
 }
 
+export async function updateBankAccountName(accountId: string, name: string) {
+  const user = await requireUser();
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('El nombre de la billetera es obligatorio.');
+
+  await sql`
+    UPDATE bank_accounts
+    SET name = ${trimmed}, updated_at = NOW()
+    WHERE id = ${accountId} AND user_id = ${user.id}
+  `;
+
+  revalidateDashboardPaths(['/dashboard/finances/banks', '/dashboard'], user.id, [CACHE_TAGS.banks(user.id)]);
+  return { success: true };
+}
+
+export async function updateCardDetails(
+  cardId: string,
+  data: { name: string; closing_day: number; due_day: number }
+) {
+  const user = await requireUser();
+  const trimmed = data.name.trim();
+  if (!trimmed) throw new Error('El nombre de la tarjeta es obligatorio.');
+
+  await sql`
+    UPDATE cards
+    SET name = ${trimmed},
+        closing_day = ${data.closing_day},
+        due_day = ${data.due_day}
+    WHERE id = ${cardId} AND user_id = ${user.id}
+  `;
+
+  revalidateDashboardPaths(['/dashboard/finances/cards', '/dashboard'], user.id, [CACHE_TAGS.cards(user.id)]);
+  return { success: true };
+}
+
 
 

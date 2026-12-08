@@ -9,6 +9,11 @@ import { CardNetworkLogo } from "./card-network-logo";
 import { DeleteCardDialog } from "./delete-card-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { useState } from "react";
+import { Pencil } from "lucide-react";
+import { toast } from "sonner";
+import { updateCardDetails } from "@/lib/actions";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useTranslations, useLocale } from "next-intl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -81,6 +86,11 @@ export function RealCard({
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    const [editName, setEditName] = useState(name);
+    const [editClosingDay, setEditClosingDay] = useState(String(closingDay));
+    const [editDueDay, setEditDueDay] = useState(String(dueDay));
+    const [isSavingEdit, setIsSavingEdit] = useState(false);
     const [isTogglingPaid, setIsTogglingPaid] = useState(false);
 
     const defaultDueDate = new Date(year, month - 1, Math.min(dueDay, 28))
@@ -102,7 +112,24 @@ export function RealCard({
     return (
         <div className="relative w-full max-w-[420px] mx-auto group/card px-1">
             {/* Botón flotante estable para eliminar tarjeta sin verse afectado por el giro 3D */}
-            <div className="absolute -top-2.5 right-1 z-30 opacity-0 group-hover/card:opacity-100 transition-opacity">
+            <div className="absolute -top-2.5 right-1 z-30 opacity-0 group-hover/card:opacity-100 transition-opacity flex items-center gap-1.5">
+                <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="h-7 w-7 rounded-full shadow-md hover:scale-105 transition-transform"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setEditName(name);
+                        setEditClosingDay(String(closingDay));
+                        setEditDueDay(String(dueDay));
+                        setIsEditDialogOpen(true);
+                    }}
+                    title="Editar tarjeta"
+                    aria-label="Editar tarjeta"
+                >
+                    <Pencil className="w-3.5 h-3.5" />
+                </Button>
                 <Button
                     type="button"
                     variant="destructive"
@@ -250,6 +277,82 @@ export function RealCard({
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}
             />
+
+            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                <DialogContent className="sm:max-w-sm bg-card border-border text-foreground">
+                    <DialogHeader>
+                        <DialogTitle className="text-base font-semibold">Editar Tarjeta</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
+                        <div className="space-y-1.5">
+                            <Label className="text-xs">Nombre</Label>
+                            <Input
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className="h-10 bg-background border-border"
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                                <Label className="text-xs">Día de cierre</Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={31}
+                                    value={editClosingDay}
+                                    onChange={(e) => setEditClosingDay(e.target.value)}
+                                    className="h-10 bg-background border-border"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label className="text-xs">Día de vencimiento</Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={31}
+                                    value={editDueDay}
+                                    onChange={(e) => setEditDueDay(e.target.value)}
+                                    className="h-10 bg-background border-border"
+                                />
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setIsEditDialogOpen(false)}
+                                disabled={isSavingEdit}
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={isSavingEdit}
+                                onClick={async () => {
+                                    setIsSavingEdit(true);
+                                    try {
+                                        await updateCardDetails(id, {
+                                            name: editName,
+                                            closing_day: Math.min(31, Math.max(1, Number(editClosingDay) || closingDay)),
+                                            due_day: Math.min(31, Math.max(1, Number(editDueDay) || dueDay)),
+                                        });
+                                        toast.success("Tarjeta actualizada.");
+                                        setIsEditDialogOpen(false);
+                                    } catch {
+                                        toast.error("No se pudo actualizar la tarjeta.");
+                                    } finally {
+                                        setIsSavingEdit(false);
+                                    }
+                                }}
+                            >
+                                Guardar
+                            </Button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

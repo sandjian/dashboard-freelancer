@@ -10,7 +10,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { updateAccountBalance } from '@/lib/actions';
+import { updateAccountBalance, updateBankAccountName } from '@/lib/actions';
 import { BankAccount } from '@/lib/definitions';
 import { formatCurrency } from '@/lib/utils';
 import { Edit3, Loader2 } from 'lucide-react';
@@ -20,12 +20,16 @@ import { toast } from 'sonner';
 export function AccountBalanceModal({ account }: { account: BankAccount }) {
     const t = useTranslations('Banks');
     const [open, setOpen] = useState(false);
+    const [name, setName] = useState(account.name);
     const [balance, setBalance] = useState(account.balance.toString());
     const [isPending, startTransition] = useTransition();
 
     const handleUpdate = () => {
         startTransition(async () => {
             try {
+                if (name.trim() && name.trim() !== account.name) {
+                    await updateBankAccountName(account.id, name.trim());
+                }
                 await updateAccountBalance(account.id, Number(balance) || 0);
                 toast.success(t('balanceUpdated'));
                 setOpen(false);
@@ -39,11 +43,11 @@ export function AccountBalanceModal({ account }: { account: BankAccount }) {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="h-8 px-2.5 rounded-lg text-xs font-medium text-foreground hover:bg-muted border border-border/60 transition-colors shadow-2xs cursor-pointer"
+                    className="h-8 px-3 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 border-primary/25 transition-colors shadow-xs cursor-pointer"
                 >
-                    <Edit3 className="w-3.5 h-3.5 mr-1 text-muted-foreground" />
+                    <Edit3 className="w-3.5 h-3.5 mr-1.5" />
                     <span>{t('adjustBalance')}</span>
                 </Button>
             </DialogTrigger>
@@ -57,6 +61,17 @@ export function AccountBalanceModal({ account }: { account: BankAccount }) {
                     <p className="text-xs text-muted-foreground">
                         {t('reconcileBalanceDesc')}
                     </p>
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                            Nombre de la billetera
+                        </label>
+                        <Input
+                            type="text"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            className="h-10 bg-background border-border"
+                        />
+                    </div>
                     <div className="space-y-1.5">
                         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                             {t('newBalanceLabel', { currency: account.currency })}

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,6 +14,14 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, cn } from "@/lib/utils";
 import { ArrowUpRight, ArrowDownRight, History, ArrowRight } from "lucide-react";
 import { ActivityItem } from "./recent-activity";
@@ -25,6 +36,7 @@ export function ConsolidatedRecentActivity({ activity }: ConsolidatedRecentActiv
     const t = useTranslations("Overview");
     const tCommon = useTranslations("Common");
     const items = activity.slice(0, 6);
+    const [selectedItem, setSelectedItem] = useState<ActivityItem | null>(null);
 
     return (
         <div className="rounded-[var(--radius)] bg-card border border-border shadow-sm overflow-hidden">
@@ -74,7 +86,8 @@ export function ConsolidatedRecentActivity({ activity }: ConsolidatedRecentActiv
                                 return (
                                     <TableRow
                                         key={item.id || idx}
-                                        className="border-border hover:bg-muted/40 transition-colors"
+                                        onClick={() => setSelectedItem(item)}
+                                        className="border-border hover:bg-muted/40 transition-colors cursor-pointer"
                                     >
                                         <TableCell className="py-3 pl-4">
                                             <div
@@ -119,6 +132,76 @@ export function ConsolidatedRecentActivity({ activity }: ConsolidatedRecentActiv
                     </Table>
                 </div>
             )}
+
+            <Dialog open={!!selectedItem} onOpenChange={(open) => !open && setSelectedItem(null)}>
+                <DialogContent className="sm:max-w-md">
+                    {selectedItem && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle className="flex items-center gap-2 text-base">
+                                    {selectedItem.type === "invoice" ? (
+                                        <ArrowUpRight className="w-4 h-4 text-emerald-500" />
+                                    ) : (
+                                        <ArrowDownRight className="w-4 h-4 text-rose-500" />
+                                    )}
+                                    <span>{selectedItem.description || tCommon("withoutDescription")}</span>
+                                </DialogTitle>
+                                <DialogDescription className="text-xs">
+                                    {selectedItem.type === "invoice"
+                                        ? locale === "es" ? "Ingreso registrado" : "Recorded income"
+                                        : locale === "es" ? "Egreso registrado" : "Recorded expense"}
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="space-y-3 py-2 text-sm">
+                                <div className="flex items-center justify-between py-2 border-b border-border/60">
+                                    <span className="text-muted-foreground">{tCommon("amount")}</span>
+                                    <span className="font-mono font-semibold text-base text-foreground">
+                                        {selectedItem.type === "invoice" ? "+" : "-"}
+                                        {formatCurrency(selectedItem.amount)}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between py-2 border-b border-border/60">
+                                    <span className="text-muted-foreground">{tCommon("date")}</span>
+                                    <span className="font-medium text-foreground">
+                                        {format(new Date(selectedItem.date), "PPP", { locale: dateLocale })}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between py-2">
+                                    <span className="text-muted-foreground">{t("typeCategory")}</span>
+                                    <Badge variant="secondary" className="text-xs">
+                                        {selectedItem.type === "invoice"
+                                            ? locale === "es" ? "Factura / Ingreso" : "Invoice / Income"
+                                            : locale === "es" ? "Gasto / Egreso" : "Expense"}
+                                    </Badge>
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setSelectedItem(null)}
+                                >
+                                    {locale === "es" ? "Cerrar" : "Close"}
+                                </Button>
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={
+                                            selectedItem.type === "invoice"
+                                                ? "/dashboard/finances/invoices"
+                                                : "/dashboard/finances/expenses"
+                                        }
+                                    >
+                                        {locale === "es" ? "Ir a la sección" : "Go to section"}
+                                    </Link>
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

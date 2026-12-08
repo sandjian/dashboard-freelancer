@@ -99,7 +99,7 @@ export function ClientCardUnified({ client }: ClientCardUnifiedProps) {
                   <MoreVertical className="h-4 w-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-card border-border text-foreground">
+              <DropdownMenuContent align="end" className="w-48 bg-popover border-border text-popover-foreground shadow-lg">
                 <DropdownMenuLabel className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">
                   {t('actions')}
                 </DropdownMenuLabel>
