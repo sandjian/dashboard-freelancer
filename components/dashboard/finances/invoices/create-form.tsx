@@ -4,7 +4,7 @@ import { useActionState, useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { createInvoice, createCompanyInline, createClientInline, getLastInvoiceForClient } from '@/lib/actions';
-import type { InvoiceState, Client, Company } from '@/lib/definitions';
+import type { InvoiceState, Client, Company, BankAccount } from '@/lib/definitions';
 import { AnimatedSubmitButton } from '@/components/ui/animated-submit-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Separator } from '@/components/ui/separator';
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatCurrency } from '@/lib/utils';
-import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, RefreshCw, Loader2, Building2 } from 'lucide-react';
+import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, RefreshCw, Loader2, Building2, Wallet } from 'lucide-react';
 import { useFormScrollOnError } from '@/lib/hooks';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -39,16 +39,30 @@ const statusOptions = [
 export function CreateInvoiceForm({
   clients,
   companies = [],
+  bankAccounts = [],
   nextInvoiceNumber,
   initialClientId,
 }: {
   clients: Client[];
   companies?: Company[];
+  bankAccounts?: BankAccount[];
   nextInvoiceNumber: number;
   initialClientId?: string;
 }) {
   const initialState: InvoiceState = { message: null, errors: {} };
   const [state, formAction] = useActionState(createInvoice, initialState);
+
+  const activeWallets = bankAccounts.filter((a) => a.is_active);
+  const [invoiceStatus, setInvoiceStatus] = useState<string>('pendiente');
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(
+    () => activeWallets.find((a) => a.currency.toUpperCase() === 'ARS')?.id || activeWallets[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (state.message) {
+      toast.error(state.message);
+    }
+  }, [state]);
 
   // Fechas: Por defecto emisión HOY y vencimiento a +10 DÍAS
   const [issueDate, setIssueDate] = useState<Date>(new Date());
@@ -245,7 +259,10 @@ export function CreateInvoiceForm({
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="company_id" value={selectedCompany?.id || ''} />
       <input type="hidden" name="client_id" value={selectedClient?.id || ''} />
-      <input type="hidden" name="currency" value="ARS" />
+      <input type="hidden" name="currency" value={activeWallets.find((a) => a.id === selectedAccountId)?.currency || 'ARS'} />
+      {invoiceStatus === 'facturado' && (
+        <input type="hidden" name="account_id" value={selectedAccountId} />
+      )}
 
       <Card className="mx-auto max-w-7xl w-full border-border shadow-sm">
         <CardContent className="space-y-6 pt-10 px-6 sm:px-12">
@@ -642,7 +659,7 @@ export function CreateInvoiceForm({
 
             <div className="w-full space-y-1.5">
               <Label htmlFor="status" className="text-xs font-medium text-muted-foreground">Estado</Label>
-              <Select name="status" defaultValue="pendiente">
+              <Select name="status" value={invoiceStatus} onValueChange={setInvoiceStatus}>
                 <SelectTrigger className="bg-background border-border text-foreground hover:bg-muted/50 rounded-xl w-full h-10 px-3.5 text-xs">
                   <SelectValue />
                 </SelectTrigger>
@@ -689,6 +706,40 @@ export function CreateInvoiceForm({
               {state.errors?.due_date && <p className="text-xs text-destructive mt-1">{state.errors.due_date[0]}</p>}
             </div>
           </div>
+
+          {invoiceStatus === 'facturado' && (
+            <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 space-y-2.5">
+              <div className="flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-primary" />
+                <Label className="text-xs font-semibold text-foreground">
+                  Billetera de destino (¿Dónde ingresó este cobro?) *
+                </Label>
+              </div>
+              {activeWallets.length > 0 ? (
+                <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+                  <SelectTrigger className="bg-background border-border text-foreground rounded-xl w-full sm:max-w-md h-10 px-3.5 text-xs">
+                    <SelectValue placeholder="Selecciona una billetera..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {activeWallets.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id} className="text-xs">
+                        <span>
+                          {acc.name} ({acc.currency}) — Saldo: {formatCurrency(acc.balance)}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  No tienes billeteras registradas para acreditar el cobro.{' '}
+                  <Link href="/dashboard/finances/banks" className="text-primary font-semibold underline">
+                    Crear billetera
+                  </Link>
+                </p>
+              )}
+            </div>
+          )}
 
           {/* ÍTEMS DE FACTURA */}
           <div className="space-y-4 py-6 px-4">
@@ -812,6 +863,12 @@ export function CreateInvoiceForm({
           </div>
         </CardContent>
       </Card>
+
+      {state.message && (
+        <div className="max-w-7xl mx-auto p-3.5 rounded-xl bg-destructive/10 border border-destructive/25 text-destructive text-xs font-medium">
+          {state.message}
+        </div>
+      )}
 
       <div className="flex justify-end gap-4 w-full max-w-7xl m-auto pr-3">
         <AnimatedSubmitButton type="submit">

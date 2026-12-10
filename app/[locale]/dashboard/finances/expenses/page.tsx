@@ -6,6 +6,7 @@ import {
   fetchVendors,
   fetchExpenseCategories,
   fetchCards,
+  fetchBankAccounts,
   fetchMonthlyExpenseHistory,
 } from '@/lib/data';
 import Search from '@/components/ui/search';
@@ -62,6 +63,7 @@ export default async function ExpensesPage({
     vendors,
     categories,
     cards,
+    bankAccounts,
     historyData,
     t,
     locale,
@@ -71,6 +73,7 @@ export default async function ExpensesPage({
     fetchVendors(),
     fetchExpenseCategories(),
     fetchCards(),
+    fetchBankAccounts(),
     fetchMonthlyExpenseHistory(12),
     getTranslations('Expenses'),
     getLocale(),
@@ -108,6 +111,7 @@ export default async function ExpensesPage({
             vendors={vendors}
             categories={categories}
             cards={cards}
+            bankAccounts={bankAccounts}
             defaultOpen={resolvedSearchParams?.action === 'create'}
             initialValues={{
               concept: resolvedSearchParams?.concept || '',

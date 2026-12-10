@@ -4,7 +4,7 @@ import { useActionState, useState, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { updateInvoice, createCompanyInline } from '@/lib/actions';
-import type { InvoiceState, Client, Company, LineItem } from '@/lib/definitions';
+import type { InvoiceState, Client, Company, LineItem, BankAccount } from '@/lib/definitions';
 import { AnimatedSubmitButton } from '@/components/ui/animated-submit-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Separator } from '@/components/ui/separator';
 import { DatePicker } from '@/components/ui/date-picker';
 import { formatCurrency } from '@/lib/utils';
-import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, Loader2, Building2 } from 'lucide-react';
+import { PlusIcon, PencilIcon, FileClockIcon, ClockIcon, CheckCircleIcon, Trash2, Loader2, Building2, Wallet } from 'lucide-react';
 import { useFormScrollOnError } from '@/lib/hooks';
 import { Badge } from "@/components/ui/badge";
 import {
@@ -68,14 +68,32 @@ export function EditInvoiceForm({
   invoice,
   clients,
   companies = [],
+  bankAccounts = [],
 }: {
   invoice: EditInvoiceData;
   clients: Client[];
   companies?: Company[];
+  bankAccounts?: BankAccount[];
 }) {
   const initialState: InvoiceState = { message: null, errors: {} };
   const updateInvoiceWithId = updateInvoice.bind(null, invoice.id);
   const [state, formAction] = useActionState(updateInvoiceWithId, initialState);
+
+  const normalizedInitialStatus = ['facturado', 'paid', 'pagado', 'cobrado'].includes((invoice.status || '').toLowerCase())
+    ? 'facturado'
+    : invoice.status;
+  const wasAlreadyPaid = normalizedInitialStatus === 'facturado';
+  const activeWallets = bankAccounts.filter((a) => a.is_active);
+  const [invoiceStatus, setInvoiceStatus] = useState<string>(normalizedInitialStatus);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(
+    () => activeWallets.find((a) => a.currency.toUpperCase() === (invoice.currency || 'ARS').toUpperCase())?.id || activeWallets[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (state.message) {
+      toast.error(state.message);
+    }
+  }, [state]);
 
   const [lineItems, setLineItems] = useState<FormLineItem[]>(invoice.line_items.map(item => ({
     ...item,
@@ -442,7 +460,7 @@ export function EditInvoiceForm({
             </div>
             <div className='w-full space-y-1.5'>
               <Label htmlFor="status" className="text-xs font-medium text-muted-foreground">Estado</Label>
-              <Select name="status" defaultValue={invoice.status}>
+              <Select name="status" value={invoiceStatus} onValueChange={setInvoiceStatus}>
                 <SelectTrigger className='bg-background border-border text-foreground hover:bg-muted/50 rounded-xl w-full h-10 px-3.5 text-xs'>
                   <SelectValue />
                 </SelectTrigger>
@@ -541,12 +559,47 @@ export function EditInvoiceForm({
         </CardContent>
       </Card>
 
+      {!wasAlreadyPaid && invoiceStatus === 'facturado' && (
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 space-y-2.5">
+          <input type="hidden" name="account_id" value={selectedAccountId} />
+          <div className="flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-primary" />
+            <Label className="text-xs font-semibold text-foreground">
+              Billetera de destino (¿Dónde ingresó este cobro?) *
+            </Label>
+          </div>
+          {activeWallets.length > 0 ? (
+            <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
+              <SelectTrigger className="bg-background border-border text-foreground rounded-xl w-full sm:max-w-md h-10 px-3.5 text-xs">
+                <SelectValue placeholder="Selecciona una billetera..." />
+              </SelectTrigger>
+              <SelectContent>
+                {activeWallets.map((acc) => (
+                  <SelectItem key={acc.id} value={acc.id} className="text-xs">
+                    <span>
+                      {acc.name} ({acc.currency}) — Saldo: {formatCurrency(acc.balance)}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No tienes billeteras registradas para acreditar el cobro.{' '}
+              <Link href="/dashboard/finances/banks" className="text-primary font-semibold underline">
+                Crear billetera
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Botones de Acción */}
       <div className="flex justify-end gap-4 w-full max-w-5xl m-auto pr-3">
         <Button asChild variant="outline" className='transition-all hover:bg-muted py-5 h-[56px] rounded-xl'>
           <Link href="/dashboard/finances/invoices">Cancelar</Link>
         </Button>
-        <AnimatedSubmitButton name="status" value="pending" type="submit">
+        <AnimatedSubmitButton type="submit">
           Actualizar Factura
         </AnimatedSubmitButton>
       </div>

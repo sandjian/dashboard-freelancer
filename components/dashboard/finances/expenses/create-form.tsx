@@ -1,11 +1,12 @@
 'use client';
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { AnimatedSubmitButton } from '@/components/ui/animated-submit-button';
 import { createExpense, createCategory } from '@/lib/actions';
-import type { ExpenseState, Vendor, Category, Card as CreditCard } from '@/lib/definitions';
+import type { ExpenseState, Vendor, Category, Card as CreditCard, BankAccount } from '@/lib/definitions';
 import { FREQUENCIES } from '@/lib/definitions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DatePicker } from '@/components/ui/date-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useFormScrollOnError } from '@/lib/hooks';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { Banknote, Building2, CreditCard as CardIcon, Home, Loader2, Plus, Wallet } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -24,12 +25,14 @@ export function CreateExpenseForm({
   vendors,
   categories,
   cards,
+  bankAccounts = [],
   initialValues,
   onSuccess,
 }: {
   vendors: Vendor[];
   categories: Category[];
   cards?: CreditCard[];
+  bankAccounts?: BankAccount[];
   initialValues?: {
     concept?: string;
     category_id?: string;
@@ -43,7 +46,13 @@ export function CreateExpenseForm({
   const [state, formAction] = useActionState<ExpenseState, FormData>(createExpense, initialState);
   const [mode, setMode] = useState<'single' | 'recurring'>('single');
   const [entityType, setEntityType] = useState<'personal' | 'business'>('personal');
-  const [paymentMethod, setPaymentMethod] = useState<string>('debit_card');
+
+  const activeWallets = bankAccounts.filter((a) => a.is_active);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(
+    () => activeWallets.find((a) => a.currency.toUpperCase() === 'ARS')?.id || activeWallets[0]?.id || ''
+  );
+  const selectedWallet = activeWallets.find((a) => a.id === selectedAccountId);
+  const derivedPaymentMethod = selectedWallet?.account_type === 'cash' ? 'cash' : 'transfer';
   const [amount, setAmount] = useState<string>(initialValues?.amount || '');
   const [concept, setConcept] = useState<string>(initialValues?.concept || '');
   const [categoryList, setCategoryList] = useState<Category[]>(categories);
@@ -110,7 +119,9 @@ export function CreateExpenseForm({
           {/* Hidden inputs para sincronizar con Server Actions */}
           <input type="hidden" name="is_recurring" value={mode === 'recurring' ? 'true' : 'false'} />
           <input type="hidden" name="entity_type" value={entityType} />
-          <input type="hidden" name="payment_method" value={paymentMethod} />
+          <input type="hidden" name="payment_method" value={derivedPaymentMethod} />
+          <input type="hidden" name="account_id" value={selectedAccountId} />
+          <input type="hidden" name="currency" value={selectedWallet?.currency || 'ARS'} />
           <input type="hidden" name="category_id" value={categoryId} />
           <input type="hidden" name="is_ant_expense" value={isGastoHormiga ? 'true' : 'false'} />
           <input type="hidden" name="vendor_id" value={vendorId} />
@@ -226,31 +237,41 @@ export function CreateExpenseForm({
 
             <div className="space-y-1.5 w-full">
               <Label htmlFor="category_id" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">{t('categoryLabel')}</Label>
-              <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger className="bg-background border-input text-foreground rounded-xl w-full py-5 hover:bg-muted/50">
-                  <SelectValue placeholder={t('categorySelectPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent className="bg-popover border-border text-foreground max-h-[240px] overflow-y-auto">
-                  {categoryList.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id.toString()} className="focus:bg-muted">{cat.name}</SelectItem>
-                  ))}
-                  <div className="border-t border-border mt-1 pt-1 px-1">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setIsCategoryModalOpen(true);
-                      }}
-                      className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-primary hover:bg-muted rounded-md transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Crear categoría</span>
-                    </button>
-                  </div>
-                </SelectContent>
-              </Select>
-              {state.errors?.category_id && (
-                <p className="text-xs text-destructive ml-1">{state.errors.category_id[0]}</p>
+              {isGastoHormiga ? (
+                <div className="flex items-center h-11 px-3.5 rounded-xl border border-primary/30 bg-primary/10 text-primary text-sm font-medium">
+                  Gasto hormiga
+                </div>
+              ) : (
+                <>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger className="bg-background border-input text-foreground rounded-xl w-full py-5 hover:bg-muted/50">
+                      <SelectValue placeholder={t('categorySelectPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover border-border text-foreground max-h-[240px] overflow-y-auto">
+                      {categoryList
+                        .filter((cat) => cat.name.trim().toLowerCase() !== 'gasto hormiga')
+                        .map((cat) => (
+                          <SelectItem key={cat.id} value={cat.id.toString()} className="focus:bg-muted">{cat.name}</SelectItem>
+                        ))}
+                      <div className="border-t border-border mt-1 pt-1 px-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setIsCategoryModalOpen(true);
+                          }}
+                          className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-primary hover:bg-muted rounded-md transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Crear categoría</span>
+                        </button>
+                      </div>
+                    </SelectContent>
+                  </Select>
+                  {state.errors?.category_id && (
+                    <p className="text-xs text-destructive ml-1">{state.errors.category_id[0]}</p>
+                  )}
+                </>
               )}
             </div>
 
@@ -304,21 +325,38 @@ export function CreateExpenseForm({
             <div className="bg-muted/10 rounded-xl p-4 border border-border space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
 
-                {/* Selector de métodos reales de caja */}
+                {/* Selector de billeteras registradas del usuario */}
                 <div className="space-y-1.5 md:col-span-2">
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">
-                    {t('paymentMethodLabel')}
+                    Billetera de origen
                   </Label>
-                  <PaymentMethodSelector
-                    value={paymentMethod}
-                    onChange={setPaymentMethod}
-                    className="grid-cols-3 gap-2"
-                    methods={[
-                      { id: 'debit_card', label: t('methodDebit'), description: t('methodImmediate'), icon: <CardIcon className="w-4 h-4" /> },
-                      { id: 'transfer', label: t('methodTransferFull'), description: t('methodAppBank'), icon: <Wallet className="w-4 h-4" /> },
-                      { id: 'cash', label: t('methodCash'), description: t('methodInHand'), icon: <Banknote className="w-4 h-4" /> },
-                    ]}
-                  />
+                  {activeWallets.length > 0 ? (
+                    <PaymentMethodSelector
+                      value={selectedAccountId}
+                      onChange={setSelectedAccountId}
+                      className="grid-cols-2 sm:grid-cols-3 gap-2"
+                      methods={activeWallets.map((acc) => ({
+                        id: acc.id,
+                        label: acc.name,
+                        description: `${acc.currency} · ${formatCurrency(acc.balance)}`,
+                        icon:
+                          acc.account_type === 'cash' ? (
+                            <Banknote className="w-4 h-4" />
+                          ) : acc.account_type === 'wallet' ? (
+                            <Wallet className="w-4 h-4" />
+                          ) : (
+                            <Building2 className="w-4 h-4" />
+                          ),
+                      }))}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-border bg-background/60 p-3 text-xs text-muted-foreground">
+                      No tienes billeteras registradas.{' '}
+                      <Link href="/dashboard/finances/banks" className="text-primary font-semibold underline">
+                        Crear billetera
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 {/* Selector de Estado */}

@@ -1,5 +1,5 @@
 import { requireUser } from '@/lib/auth-guard';
-import { fetchClients, fetchCompanies, fetchNextInvoiceNumber, fetchLastIssuedInvoices, fetchOverdueInvoices } from '@/lib/data';
+import { fetchClients, fetchCompanies, fetchNextInvoiceNumber, fetchLastIssuedInvoices, fetchOverdueInvoices, fetchBankAccounts } from '@/lib/data';
 import { CreateInvoiceForm } from '@/components/dashboard/finances/invoices/create-form';
 import { InvoiceSidePanel } from '@/components/dashboard/finances/invoices/invoice-side-panel';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
@@ -12,12 +12,13 @@ export default async function CreateInvoicePage({
   await requireUser();
   const resolvedSearchParams = await searchParams;
   const preselectedClientId = resolvedSearchParams?.client_id;
-  const [clients, companies, nextInvoiceNumber, lastIssued, overdue] = await Promise.all([
+  const [clients, companies, nextInvoiceNumber, lastIssued, overdue, bankAccounts] = await Promise.all([
     fetchClients(),
     fetchCompanies(),
     fetchNextInvoiceNumber(),
     fetchLastIssuedInvoices(5),
-    fetchOverdueInvoices(5)
+    fetchOverdueInvoices(5),
+    fetchBankAccounts(),
   ]);
 
   return (
@@ -58,6 +59,7 @@ export default async function CreateInvoicePage({
             <CreateInvoiceForm
               clients={clients}
               companies={companies}
+              bankAccounts={bankAccounts}
               nextInvoiceNumber={nextInvoiceNumber}
               initialClientId={preselectedClientId}
             />

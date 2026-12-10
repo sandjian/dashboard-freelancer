@@ -1,7 +1,7 @@
 import { requireUser } from '@/lib/auth-guard';
 import { EditInvoiceForm } from '@/components/dashboard/finances/invoices/edit-form';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
-import { fetchInvoiceById, fetchClients, fetchCompanies } from '@/lib/data';
+import { fetchInvoiceById, fetchClients, fetchCompanies, fetchBankAccounts } from '@/lib/data';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -13,10 +13,11 @@ export default async function EditInvoicePage({
   await requireUser();
   const { id } = await params;
 
-  const [invoice, clients, companies] = await Promise.all([
+  const [invoice, clients, companies, bankAccounts] = await Promise.all([
     fetchInvoiceById(id),
     fetchClients(),
     fetchCompanies(),
+    fetchBankAccounts(),
   ]);
 
   if (!invoice) {
@@ -35,7 +36,7 @@ export default async function EditInvoicePage({
           </BreadcrumbList>
         </Breadcrumb>
       
-      <EditInvoiceForm invoice={invoice} clients={clients} companies={companies} />
+      <EditInvoiceForm invoice={invoice} clients={clients} companies={companies} bankAccounts={bankAccounts} />
     </div>
   );
 }

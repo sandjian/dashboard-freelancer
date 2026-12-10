@@ -1695,8 +1695,8 @@ export async function fetchGlobalCardActivity(limit: number = 6, userId?: string
         SELECT
           'stmt-' || cs.id::text AS id,
           ('Pago resumen ' || c.name) AS concept,
-          cs.total_amount AS amount,
-          COALESCE(cs.paid_at, cs.due_date, NOW()) AS date,
+          ROUND(cs.total_amount * 100) AS amount,
+          COALESCE(cs.due_date, cs.closing_date, cs.statement_month) AS date,
           'paid' AS status,
           c.name AS card_name,
           c.color AS card_color

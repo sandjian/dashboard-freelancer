@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus } from "lucide-react";
 import { CreateExpenseForm } from "./create-form";
-import { Vendor, Category, Card } from "@/lib/definitions";
+import { Vendor, Category, Card, BankAccount } from "@/lib/definitions";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ interface CreateExpenseDialogProps {
     vendors: Vendor[];
     categories: Category[];
     cards?: Card[];
+    bankAccounts?: BankAccount[];
     initialValues?: {
         concept?: string;
         category_id?: string;
@@ -30,6 +31,7 @@ export function CreateExpenseDialog({
     vendors,
     categories,
     cards = [],
+    bankAccounts = [],
     initialValues,
     defaultOpen = false,
     open: controlledOpen,
@@ -98,6 +100,7 @@ export function CreateExpenseDialog({
                     vendors={vendors}
                     categories={categories}
                     cards={cards}
+                    bankAccounts={bankAccounts}
                     initialValues={initialValues}
                     onSuccess={() => handleOpenChange(false)}
                 />

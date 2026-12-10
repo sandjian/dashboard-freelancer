@@ -161,15 +161,52 @@ export async function createInvoice(prevState: InvoiceState, formData: FormData)
   const discountPercent = Number(discount) || 0;
   const finalAmountInCents = Math.round(totalAmountInCents * (1 - discountPercent / 100));
   const nextInvoiceNumber = await fetchNextInvoiceNumber(user.id);
+  const accountId = formData.get('account_id')?.toString().trim() || null;
+  const isPaidStatus = ['facturado', 'paid', 'pagado', 'cobrado'].includes(status.toLowerCase());
+
+  if (isPaidStatus && !accountId) {
+    return { message: 'Selecciona la billetera de destino donde ingresó el dinero de esta factura.' };
+  }
 
   const db = await sql.connect();
   try {
     await db.query('BEGIN');
+
+    let effectiveCurrency = currency;
+    if (isPaidStatus && accountId) {
+      const accountRes = await db.query(
+        `SELECT id, currency FROM bank_accounts WHERE id = $1 AND user_id = $2 AND is_active = TRUE FOR UPDATE`,
+        [accountId, user.id]
+      );
+      if (accountRes.rows.length === 0) {
+        await db.query('ROLLBACK');
+        return { message: 'La billetera seleccionada no existe o está inactiva.' };
+      }
+      effectiveCurrency = accountRes.rows[0].currency || currency;
+      await db.query(
+        `UPDATE bank_accounts SET balance = balance + $1, updated_at = NOW() WHERE id = $2 AND user_id = $3`,
+        [finalAmountInCents, accountId, user.id]
+      );
+    }
+
     const insertedInvoice = await db.query(
-      `INSERT INTO invoices (company_id, client_id, invoice_number, amount, currency, discount, status, issue_date, due_date, user_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO invoices (company_id, client_id, invoice_number, amount, currency, discount, status, issue_date, due_date, account_id, paid_at, user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING id`,
-      [company_id || null, client_id, nextInvoiceNumber, finalAmountInCents, currency, discount, status, issue_date, due_date, user.id]
+      [
+        company_id || null,
+        client_id,
+        nextInvoiceNumber,
+        finalAmountInCents,
+        effectiveCurrency,
+        discount,
+        status,
+        issue_date,
+        due_date,
+        isPaidStatus ? accountId : null,
+        isPaidStatus ? new Date() : null,
+        user.id,
+      ]
     );
     const invoiceId = insertedInvoice.rows[0].id;
 
@@ -189,7 +226,7 @@ export async function createInvoice(prevState: InvoiceState, formData: FormData)
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/invoices'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
+  revalidateDashboardPaths(['/dashboard/finances/invoices', '/dashboard/finances/banks', '/dashboard'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id), CACHE_TAGS.banks(user.id)]);
   redirect('/dashboard/finances/invoices');
 }
 
@@ -260,15 +297,53 @@ export async function updateInvoice(id: string, prevState: InvoiceState, formDat
   }
 
   const finalAmountInCents = Math.round(totalAmountInCents * (1 - discount / 100));
+  const accountId = formData.get('account_id')?.toString().trim() || null;
+  const isNewStatusPaid = ['facturado', 'paid', 'pagado', 'cobrado'].includes(status.toLowerCase());
 
   const db = await sql.connect();
   try {
     await db.query('BEGIN');
+
+    const prevRes = await db.query(
+      `SELECT status, account_id FROM invoices WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+      [id, user.id]
+    );
+    const prevRow = prevRes.rows[0];
+    const wasPrevPaid = prevRow
+      ? ['facturado', 'paid', 'pagado', 'cobrado'].includes(String(prevRow.status || '').toLowerCase())
+      : false;
+
+    let effectiveCurrency = currency;
+    let nextAccountId = prevRow?.account_id || null;
+    let shouldSetPaidAt = false;
+
+    if (!wasPrevPaid && isNewStatusPaid) {
+      if (!accountId) {
+        await db.query('ROLLBACK');
+        return { message: 'Selecciona la billetera de destino donde ingresó el dinero de esta factura.' };
+      }
+      const accountRes = await db.query(
+        `SELECT id, currency FROM bank_accounts WHERE id = $1 AND user_id = $2 AND is_active = TRUE FOR UPDATE`,
+        [accountId, user.id]
+      );
+      if (accountRes.rows.length === 0) {
+        await db.query('ROLLBACK');
+        return { message: 'La billetera seleccionada no existe o está inactiva.' };
+      }
+      effectiveCurrency = accountRes.rows[0].currency || currency;
+      nextAccountId = accountId;
+      shouldSetPaidAt = true;
+      await db.query(
+        `UPDATE bank_accounts SET balance = balance + $1, updated_at = NOW() WHERE id = $2 AND user_id = $3`,
+        [finalAmountInCents, accountId, user.id]
+      );
+    }
+
     await db.query(
       `UPDATE invoices
-       SET company_id = $1, client_id = $2, amount = $3, currency = $4, discount = $5, status = $6, issue_date = $7, due_date = $8
+       SET company_id = $1, client_id = $2, amount = $3, currency = $4, discount = $5, status = $6, issue_date = $7, due_date = $8, account_id = $11, paid_at = CASE WHEN $12::boolean THEN NOW() ELSE paid_at END
        WHERE id = $9 AND user_id = $10`,
-      [company_id || null, client_id, finalAmountInCents, currency, discount, status, issue_date, due_date, id, user.id]
+      [company_id || null, client_id, finalAmountInCents, effectiveCurrency, discount, status, issue_date, due_date, id, user.id, nextAccountId, shouldSetPaidAt]
     );
     await db.query(`DELETE FROM line_items WHERE invoice_id = $1`, [id]);
     for (const item of lineItems) {
@@ -287,7 +362,7 @@ export async function updateInvoice(id: string, prevState: InvoiceState, formDat
     db.release();
   }
 
-  revalidateDashboardPaths(['/dashboard/finances/invoices', `/dashboard/finances/invoices/${id}/details`], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id)]);
+  revalidateDashboardPaths(['/dashboard/finances/invoices', `/dashboard/finances/invoices/${id}/details`, '/dashboard/finances/banks', '/dashboard'], user.id, [CACHE_TAGS.invoices(user.id), CACHE_TAGS.clients(user.id), CACHE_TAGS.banks(user.id)]);
   redirect('/dashboard/finances/invoices');
 }
 
@@ -524,11 +599,18 @@ export async function createExpense(prevState: ExpenseState, formData: FormData)
   const parsedDate = parseDateAsLocal(formData.get('expense_date')?.toString());
   const validDate = parsedDate ?? new Date();
   const period = `${validDate.getFullYear()}-${String(validDate.getMonth() + 1).padStart(2, '0')}`;
-  const explicitAccountId = formData.get('account_id')?.toString() || null;
+  const explicitAccountId = formData.get('account_id')?.toString().trim() || null;
+  const isAntExpense = formData.get('is_ant_expense') === 'true';
+
+  let resolvedCategoryId = formData.get('category_id')?.toString() || '';
+  if (isAntExpense) {
+    const antCat = await createCategory('Gasto hormiga');
+    resolvedCategoryId = String(antCat.id);
+  }
 
   const rawData = {
     concept: formData.get('concept')?.toString().trim() ?? '',
-    category_id: formData.get('category_id')?.toString() || '',
+    category_id: resolvedCategoryId,
     vendor_id: formData.get('vendor_id')?.toString() || null,
     amount: amountVal,
     currency: formData.get('currency')?.toString() || 'ARS',
@@ -562,23 +644,14 @@ export async function createExpense(prevState: ExpenseState, formData: FormData)
     // Si es un gasto pagado con método directo (efectivo, débito, transferencia), resolver cuenta y descontar saldo
     if (data.status === 'paid' && data.payment_method !== 'credit_card') {
       if (!targetAccountId) {
-        const prefersCash = data.payment_method === 'cash';
-        const accRes = await db.query(
-          `SELECT id FROM bank_accounts
-           WHERE user_id = $1
-             AND is_active = TRUE
-             AND currency = $2
-           ORDER BY
-             CASE
-               WHEN $3::boolean = TRUE AND account_type = 'cash' THEN 0
-               WHEN $3::boolean = FALSE AND account_type IN ('bank', 'wallet', 'usd_account') THEN 0
-               ELSE 1
-             END ASC,
-             balance DESC
-           LIMIT 1`,
-          [user.id, data.currency || 'ARS', prefersCash]
+        const anyAccRes = await db.query(
+          `SELECT id FROM bank_accounts WHERE user_id = $1 AND is_active = TRUE LIMIT 1`,
+          [user.id]
         );
-        targetAccountId = accRes.rows[0]?.id || null;
+        if (anyAccRes.rows.length > 0) {
+          await db.query('ROLLBACK');
+          return { message: 'Selecciona la billetera de origen de donde se extraerá el dinero.' };
+        }
       }
 
       if (targetAccountId) {
@@ -632,11 +705,19 @@ async function createExpenseTemplate(prevState: ExpenseState, formData: FormData
   const parsedDate = parseDateAsLocal(formData.get('expense_date')?.toString());
   const validDate = parsedDate ?? new Date();
   const period = `${validDate.getFullYear()}-${String(validDate.getMonth() + 1).padStart(2, '0')}`;
+  const isAntExpense = formData.get('is_ant_expense') === 'true';
+
+  let resolvedCategoryId = formData.get('category_id')?.toString() || '';
+  if (isAntExpense) {
+    const antCat = await createCategory('Gasto hormiga');
+    resolvedCategoryId = String(antCat.id);
+  }
+
   const rawData = {
     concept: formData.get('concept')?.toString().trim() ?? '',
     amount: rawAmount ? Number(rawAmount) : 0,
     currency: formData.get('currency')?.toString() || 'ARS',
-    category_id: formData.get('category_id')?.toString() || '',
+    category_id: resolvedCategoryId,
     vendor_id: formData.get('vendor_id')?.toString() || null,
     frequency: formData.get('frequency')?.toString() || 'monthly',
     start_date: validDate,

@@ -1,5 +1,5 @@
 import { requireUser } from '@/lib/auth-guard';
-import { fetchVendors, fetchExpenseCategories, fetchCards } from '@/lib/data';
+import { fetchVendors, fetchExpenseCategories, fetchCards, fetchBankAccounts } from '@/lib/data';
 import { CreateExpenseForm } from '@/components/dashboard/finances/expenses/create-form';
 import { Suspense } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -17,10 +17,11 @@ export default async function CreateExpensePage({
 }) {
   const user = await requireUser();
     const resolvedParams = await searchParams;
-    const [vendors, categories, cards, t] = await Promise.all([
+    const [vendors, categories, cards, bankAccounts, t] = await Promise.all([
         fetchVendors(),
         fetchExpenseCategories(),
         fetchCards(),
+        fetchBankAccounts(),
         getTranslations('Expenses'),
     ]);
 
@@ -51,6 +52,7 @@ export default async function CreateExpensePage({
                         vendors={vendors}
                         categories={categories}
                         cards={cards}
+                        bankAccounts={bankAccounts}
                         initialValues={{
                             concept: resolvedParams?.concept || '',
                             category_id: matchedCategoryId || undefined,

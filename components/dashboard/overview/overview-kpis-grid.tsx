@@ -305,6 +305,7 @@ export function OverviewKpisGrid({
                 vendors={vendors}
                 categories={categories}
                 cards={cards}
+                bankAccounts={bankAccounts}
             />
         </>
     );
